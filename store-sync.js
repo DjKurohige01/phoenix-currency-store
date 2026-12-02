@@ -1,0 +1,917 @@
+/**
+ * ============================================================================
+ * PHOENIX STORE — MÓDULO DE SINCRONIZAÇÃO (LOJA PÚBLICA <-> PAINEL ADMIN)
+ * ============================================================================
+ * - Não injeta nenhum elemento visual na loja pública (index.html).
+ * - Sincroniza Jogos, Produtos, Preços, Estoque, Configurações e Pedidos
+ *   entre LocalStorage, BroadcastChannel (tempo real entre abas) e Supabase.
+ * ============================================================================
+ */
+
+(function () {
+  const SUPABASE_CONFIG = {
+    url: "https://vzwuhkjspssqbstblloa.supabase.co",
+    anonKey:
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ6d3Voa2pzcHNzcWJzdGJsbG9hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3NzgxODYsImV4cCI6MjExMDM1NDE4Nn0.jlfnIG8Qs8x5tgjbTyXdatSSPQXyv0N6LYQCjH83Y2E",
+    projectId: "vzwuhkjspssqbstblloa",
+  };
+
+  const KEYS = {
+    GAMES: "phoenix_admin_games_v1",
+    PRODUCTS: "phoenix_admin_products_v1",
+    DELETED_GAMES: "phoenix_admin_deleted_games_v1",
+    DELETED_PRODUCTS: "phoenix_admin_deleted_products_v1",
+    SETTINGS: "phoenix_admin_settings_v1",
+    ORDERS: "phoenix_sales_orders_v1",
+    ADMIN_SESSION: "phoenix_admin_session_v1",
+    ADMIN_LOCAL_PASS: "phoenix_admin_local_pass_v1",
+  };
+
+  const ADMIN_EMAILS = ["dennerinfo@gmail.com", "rafa@phoenixstore.com"];
+
+  const AVAILABLE_ICONS = [
+    { file: "poe2-divine.png", label: "PoE 2 — Divine Orb" },
+    { file: "poe2-exalted.png", label: "PoE 2 — Exalted Orb" },
+    { file: "poe2-chaos.png", label: "PoE 2 — Chaos Orb" },
+    { file: "poe2-mirror.png", label: "PoE 2 — Mirror of Kalandra" },
+    { file: "poe2-gcp.png", label: "PoE 2 — Gemcutter's Prism" },
+    { file: "poe2-vaal.png", label: "PoE 2 — Vaal Orb" },
+    { file: "poe2-regal.png", label: "PoE 2 — Regal Orb" },
+    { file: "poe2-alch.png", label: "PoE 2 — Orb of Alchemy" },
+    { file: "poe2-annul.png", label: "PoE 2 — Orb of Annulment" },
+    { file: "poe2-chance.png", label: "PoE 2 — Orb of Chance" },
+    { file: "poe2-gold.png", label: "PoE 2 — Gold" },
+    { file: "poe-coin.png", label: "PoE — Moeda / Gold Pack" },
+    { file: "poe2-greater-jeweller.png", label: "PoE 2 — Greater Jeweller" },
+    { file: "poe2-perfect-jeweller.png", label: "PoE 2 — Perfect Jeweller" },
+    { file: "poe2-hinekora.png", label: "PoE 2 — Hinekora's Lock / Unique" },
+    { file: "poe2-pinnacle.png", label: "PoE 2 — Pinnacle / Boss Carry" },
+    { file: "poe2-trial.png", label: "PoE 2 — Trial / Ascendancy" },
+    { file: "poe-simulacrum.png", label: "PoE — Simulacrum / Leveling" },
+    { file: "poe1-divine.png", label: "PoE 1 — Divine Orb" },
+    { file: "poe1-chaos.png", label: "PoE 1 — Chaos Orb" },
+    { file: "poe1-exalted.png", label: "PoE 1 — Exalted Orb" },
+    { file: "poe1-mirror.png", label: "PoE 1 — Mirror of Kalandra" },
+    { file: "poe1-gcp.png", label: "PoE 1 — Gemcutter's Prism" },
+    { file: "poe1-vaal.png", label: "PoE 1 — Vaal Orb" },
+    { file: "poe1-5way.png", label: "PoE 1 — 5-Way Legion Boost" },
+  ];
+
+  function safeJson(raw, fallback) {
+    try {
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function sanitizeText(val, maxLen = 120) {
+    if (val === null || val === undefined) return "";
+    return String(val)
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+      .replace(/<\/?[^>]+(>|$)/g, "")
+      .replace(/javascript:/gi, "")
+      .trim()
+      .slice(0, maxLen);
+  }
+
+  function escapeHtml(val) {
+    if (val === null || val === undefined) return "";
+    return String(val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  // Supabase Client
+  let supabaseClient = null;
+  function getSupabase() {
+    if (supabaseClient) return supabaseClient;
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+      } catch (_) {}
+    }
+    return supabaseClient;
+  }
+
+  // BroadcastChannel para atualização instantânea entre admin.html e index.html
+  let bc = null;
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      bc = new BroadcastChannel("phoenix_store_sync_v1");
+    }
+  } catch (_) {}
+
+  const syncListeners = new Set();
+  function notifySync(type, payload) {
+    const ev = { type, payload, ts: Date.now() };
+    if (bc) {
+      try {
+        bc.postMessage(ev);
+      } catch (_) {}
+    }
+    syncListeners.forEach((fn) => {
+      try {
+        fn(ev);
+      } catch (_) {}
+    });
+  }
+
+  if (bc) {
+    bc.onmessage = (e) => {
+      if (e && e.data) {
+        syncListeners.forEach((fn) => {
+          try {
+            fn(e.data);
+          } catch (_) {}
+        });
+      }
+    };
+  }
+
+  window.addEventListener("storage", (e) => {
+    if (e.key && Object.values(KEYS).includes(e.key)) {
+      syncListeners.forEach((fn) => {
+        try {
+          fn({ type: "STORAGE_SYNC", key: e.key, ts: Date.now() });
+        } catch (_) {}
+      });
+    }
+  });
+
+  // ==========================================================================
+  // MERGE DO CATÁLOGO (BASE catalog-config.js + ALTERAÇÕES DO ADMIN)
+  // ==========================================================================
+  function getBaseData() {
+    return window.PHOENIX_STORE_DATA || { settings: {}, games: [], categories: [], products: [] };
+  }
+
+  function getSettings() {
+    const base = getBaseData().settings || {
+      storeName: "PhoenixStore",
+      whatsappNumber: "554788881427",
+      discordUrl: "https://discord.gg/phoenixstore",
+      pixDiscountPercent: 5,
+      averageDeliveryTime: "5 a 15 minutos",
+    };
+    const saved = safeJson(localStorage.getItem(KEYS.SETTINGS), {});
+    return { ...base, ...saved };
+  }
+
+  function saveSettings(newSettings) {
+    const clean = {
+      storeName: sanitizeText(newSettings.storeName || "PhoenixStore", 60),
+      whatsappNumber: sanitizeText(newSettings.whatsappNumber || "554788881427", 25).replace(/\D/g, "") || "554788881427",
+      discordUrl: sanitizeText(newSettings.discordUrl || "https://discord.gg/phoenixstore", 200),
+      pixDiscountPercent: Math.min(50, Math.max(0, Number(newSettings.pixDiscountPercent) || 0)),
+      averageDeliveryTime: sanitizeText(newSettings.averageDeliveryTime || "5 a 15 minutos", 60),
+    };
+    localStorage.setItem(KEYS.SETTINGS, JSON.stringify(clean));
+    notifySync("SETTINGS_UPDATED", clean);
+    return clean;
+  }
+
+  function getMergedGames(baseGames) {
+    const deleted = new Set(safeJson(localStorage.getItem(KEYS.DELETED_GAMES), []));
+    const savedMap = safeJson(localStorage.getItem(KEYS.GAMES), {});
+    const result = [];
+    const seen = new Set();
+
+    (baseGames || []).forEach((g) => {
+      if (deleted.has(g.id)) return;
+      seen.add(g.id);
+      result.push(savedMap[g.id] ? { ...clone(g), ...clone(savedMap[g.id]) } : clone(g));
+    });
+
+    Object.keys(savedMap).forEach((id) => {
+      if (!seen.has(id) && !deleted.has(id)) {
+        result.push(clone(savedMap[id]));
+      }
+    });
+
+    return result;
+  }
+
+  function getMergedProducts(baseProducts) {
+    const deleted = new Set(safeJson(localStorage.getItem(KEYS.DELETED_PRODUCTS), []));
+    const savedMap = safeJson(localStorage.getItem(KEYS.PRODUCTS), {});
+    const result = [];
+    const seen = new Set();
+
+    (baseProducts || []).forEach((p) => {
+      if (deleted.has(p.id)) return;
+      seen.add(p.id);
+      const merged = savedMap[p.id] ? { ...clone(p), ...clone(savedMap[p.id]) } : clone(p);
+      if (merged.stockQty === undefined || merged.stockQty === null) merged.stockQty = 999;
+      if (merged.active !== false) result.push(merged);
+    });
+
+    Object.keys(savedMap).forEach((id) => {
+      if (!seen.has(id) && !deleted.has(id)) {
+        const p = clone(savedMap[id]);
+        if (p.stockQty === undefined || p.stockQty === null) p.stockQty = 999;
+        if (p.active !== false) result.push(p);
+      }
+    });
+
+    return result;
+  }
+
+  function getMergedStoreData(baseData) {
+    const base = baseData || getBaseData();
+    return {
+      settings: getSettings(),
+      games: getMergedGames(base.games || []),
+      categories: clone(base.categories || []),
+      products: getMergedProducts(base.products || []),
+    };
+  }
+
+  // ==========================================================================
+  // HIDRATAÇÃO EM TEMPO REAL DA LOJA PÚBLICA (index.html)
+  // ==========================================================================
+  let baseSnapshot = null;
+
+  function applyMergedToStore(storeRef) {
+    if (!baseSnapshot) {
+      baseSnapshot = clone(storeRef);
+    }
+    const merged = getMergedStoreData(baseSnapshot);
+    storeRef.settings = merged.settings;
+    storeRef.games.length = 0;
+    merged.games.forEach((g) => storeRef.games.push(g));
+    storeRef.products.length = 0;
+    merged.products.forEach((p) => storeRef.products.push(p));
+
+    if (window.state) {
+      const hasGame = storeRef.games.some((g) => g.id === window.state.activeGameId);
+      if (!hasGame && storeRef.games.length > 0) {
+        window.state.activeGameId = storeRef.games[0].id;
+        window.state.activeLeagueId = (storeRef.games[0].leagues && storeRef.games[0].leagues[0]?.id) || "";
+      }
+      storeRef.products.forEach((p) => {
+        if (!window.state.quantities[p.id]) {
+          window.state.quantities[p.id] = p.minQty || 1;
+        }
+      });
+    }
+  }
+
+  function hydrateStore(storeRef, onUpdate) {
+    if (!storeRef) return;
+    applyMergedToStore(storeRef);
+
+    syncListeners.add((ev) => {
+      if (
+        ["GAMES_UPDATED", "PRODUCTS_UPDATED", "SETTINGS_UPDATED", "CATALOG_RESET", "STORAGE_SYNC"].includes(
+          ev.type
+        )
+      ) {
+        applyMergedToStore(storeRef);
+        if (typeof onUpdate === "function") onUpdate();
+      }
+    });
+
+    // Busca em segundo plano no Supabase (se as tabelas estiverem populadas/migradas)
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("products")
+        .select("*")
+        .then(({ data, error }) => {
+          if (!error && Array.isArray(data) && data.length > 0) {
+            const savedMap = safeJson(localStorage.getItem(KEYS.PRODUCTS), {});
+            let changed = false;
+            data.forEach((row) => {
+              if (!savedMap[row.id]) {
+                savedMap[row.id] = {
+                  id: row.id,
+                  gameId: row.game_id,
+                  categoryId: row.category_id,
+                  name: row.name,
+                  subtitle: row.subtitle || "",
+                  badge: row.badge || null,
+                  featured: Boolean(row.featured),
+                  pricePerUnit: Number(row.price_per_unit) || 0,
+                  customPriceLabel: row.custom_price_label || null,
+                  unitLabel: row.unit_label || "1x Unidade",
+                  minQty: row.min_qty || 1,
+                  stepQty: row.step_qty || 1,
+                  stockQty: row.stock_qty ?? 999,
+                  stockStatus: row.stock_status || "Em Estoque",
+                  iconFile: row.icon_file || null,
+                  imageUrl: row.image_url || null,
+                  rarityColor: row.rarity_color || "orange",
+                  highlights: Array.isArray(row.highlights) ? row.highlights : [],
+                  quickPresets: Array.isArray(row.quick_presets) ? row.quick_presets : [1, 5, 10],
+                  active: row.active !== false,
+                };
+                changed = true;
+              }
+            });
+            if (changed) {
+              localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(savedMap));
+              applyMergedToStore(storeRef);
+              if (typeof onUpdate === "function") onUpdate();
+            }
+          }
+        })
+        .catch(() => {});
+
+      sb.from("games")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .then(({ data, error }) => {
+          if (!error && Array.isArray(data) && data.length > 0) {
+            const savedGames = safeJson(localStorage.getItem(KEYS.GAMES), {});
+            let changed = false;
+            data.forEach((row) => {
+              if (!savedGames[row.id]) {
+                savedGames[row.id] = {
+                  id: row.id,
+                  name: row.name,
+                  shortName: row.short_name,
+                  tag: row.tag || "ATIVO",
+                  status: row.status || "ativo",
+                  description: row.description || "",
+                  leagues: Array.isArray(row.leagues) ? row.leagues : [],
+                  iconFile: row.icon_file || null,
+                };
+                changed = true;
+              }
+            });
+            if (changed) {
+              localStorage.setItem(KEYS.GAMES, JSON.stringify(savedGames));
+              applyMergedToStore(storeRef);
+              if (typeof onUpdate === "function") onUpdate();
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  // ==========================================================================
+  // CRUD DE JOGOS & LIGAS (USADO NO admin.html)
+  // ==========================================================================
+  function saveGame(gameObj) {
+    const cleanId =
+      sanitizeText(gameObj.id, 40)
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "_") || "game_" + Date.now().toString(36);
+
+    const leagues = Array.isArray(gameObj.leagues) && gameObj.leagues.length > 0
+      ? gameObj.leagues.map((l, idx) => ({
+          id: sanitizeText(l.id || `${cleanId}-l${idx + 1}`, 50),
+          name: sanitizeText(l.name || "Liga Principal", 80),
+          badge: sanitizeText(l.badge || "Softcore", 30),
+        }))
+      : [{ id: `${cleanId}-softcore`, name: "Servidor Principal", badge: "Principal" }];
+
+    const cleanGame = {
+      id: cleanId,
+      name: sanitizeText(gameObj.name, 80) || "Novo Jogo",
+      shortName: sanitizeText(gameObj.shortName || gameObj.name, 40) || "Jogo",
+      tag: sanitizeText(gameObj.tag || (gameObj.status === "ativo" ? "ATIVO" : "EM BREVE"), 30),
+      status: gameObj.status === "em_breve" ? "em_breve" : "ativo",
+      description: sanitizeText(gameObj.description, 300),
+      leagues,
+      iconFile: sanitizeText(gameObj.iconFile || "", 80) || null,
+    };
+
+    const savedMap = safeJson(localStorage.getItem(KEYS.GAMES), {});
+    savedMap[cleanId] = cleanGame;
+    localStorage.setItem(KEYS.GAMES, JSON.stringify(savedMap));
+
+    const deleted = safeJson(localStorage.getItem(KEYS.DELETED_GAMES), []).filter((x) => x !== cleanId);
+    localStorage.setItem(KEYS.DELETED_GAMES, JSON.stringify(deleted));
+
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("games")
+        .upsert({
+          id: cleanGame.id,
+          name: cleanGame.name,
+          short_name: cleanGame.shortName,
+          tag: cleanGame.tag,
+          status: cleanGame.status,
+          description: cleanGame.description,
+          leagues: cleanGame.leagues,
+          icon_file: cleanGame.iconFile,
+          updated_at: new Date().toISOString(),
+        })
+        .then(() => {})
+        .catch(() => {});
+    }
+
+    notifySync("GAMES_UPDATED", cleanGame);
+    return cleanGame;
+  }
+
+  function deleteGame(gameId) {
+    const cleanId = sanitizeText(gameId, 40);
+    const savedMap = safeJson(localStorage.getItem(KEYS.GAMES), {});
+    delete savedMap[cleanId];
+    localStorage.setItem(KEYS.GAMES, JSON.stringify(savedMap));
+
+    const deleted = new Set(safeJson(localStorage.getItem(KEYS.DELETED_GAMES), []));
+    deleted.add(cleanId);
+    localStorage.setItem(KEYS.DELETED_GAMES, JSON.stringify(Array.from(deleted)));
+
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("games").delete().eq("id", cleanId).then(() => {}).catch(() => {});
+    }
+
+    notifySync("GAMES_UPDATED", { deletedId: cleanId });
+  }
+
+  // ==========================================================================
+  // CRUD DE PRODUTOS, SERVIÇOS & ESTOQUE (USADO NO admin.html)
+  // ==========================================================================
+  function saveProduct(prodObj) {
+    const gameId = sanitizeText(prodObj.gameId || "poe2", 40);
+    const cleanId =
+      sanitizeText(prodObj.id, 80)
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "-") || `${gameId}-${Date.now().toString(36)}`;
+
+    const priceNum = Math.max(0, Number(prodObj.pricePerUnit) || 0);
+    const presets = Array.isArray(prodObj.quickPresets) && prodObj.quickPresets.length > 0
+      ? prodObj.quickPresets.map((n) => Math.max(1, parseInt(n, 10) || 1))
+      : [1, 5, 10];
+    const highlights = Array.isArray(prodObj.highlights)
+      ? prodObj.highlights.map((h) => sanitizeText(h, 140)).filter(Boolean)
+      : ["Entrega rápida direto no seu Hideout", "Desconto automático de 5% no PIX"];
+
+    const cleanProd = {
+      id: cleanId,
+      gameId,
+      categoryId: ["currency", "services", "items"].includes(prodObj.categoryId) ? prodObj.categoryId : "currency",
+      name: sanitizeText(prodObj.name, 100) || "Produto sem nome",
+      subtitle: sanitizeText(prodObj.subtitle, 240),
+      badge: prodObj.badge ? sanitizeText(prodObj.badge, 40) : null,
+      featured: Boolean(prodObj.featured),
+      pricePerUnit: Number(priceNum.toFixed(2)),
+      customPriceLabel: priceNum <= 0 ? sanitizeText(prodObj.customPriceLabel || "Sob Consulta", 40) : null,
+      unitLabel: sanitizeText(prodObj.unitLabel || "1x Unidade", 60),
+      minQty: Math.max(1, parseInt(prodObj.minQty, 10) || 1),
+      stepQty: Math.max(1, parseInt(prodObj.stepQty, 10) || 1),
+      quickPresets: presets,
+      stockQty: Math.max(0, parseInt(prodObj.stockQty, 10) || 0),
+      stockStatus: sanitizeText(prodObj.stockStatus || "Em Estoque", 80),
+      iconFile: sanitizeText(prodObj.iconFile || "", 80) || null,
+      imageUrl: prodObj.imageUrl ? sanitizeText(prodObj.imageUrl, 300) : null,
+      rarityColor: ["amber", "orange", "purple", "red", "cyan"].includes(prodObj.rarityColor)
+        ? prodObj.rarityColor
+        : "orange",
+      highlights,
+      active: true,
+    };
+
+    const savedMap = safeJson(localStorage.getItem(KEYS.PRODUCTS), {});
+    savedMap[cleanId] = cleanProd;
+    localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(savedMap));
+
+    const deleted = safeJson(localStorage.getItem(KEYS.DELETED_PRODUCTS), []).filter((x) => x !== cleanId);
+    localStorage.setItem(KEYS.DELETED_PRODUCTS, JSON.stringify(deleted));
+
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("products")
+        .upsert({
+          id: cleanProd.id,
+          game_id: cleanProd.gameId,
+          category_id: cleanProd.categoryId,
+          name: cleanProd.name,
+          subtitle: cleanProd.subtitle,
+          badge: cleanProd.badge,
+          featured: cleanProd.featured,
+          price_per_unit: cleanProd.pricePerUnit,
+          custom_price_label: cleanProd.customPriceLabel,
+          unit_label: cleanProd.unitLabel,
+          min_qty: cleanProd.minQty,
+          step_qty: cleanProd.stepQty,
+          stock_qty: cleanProd.stockQty,
+          stock_status: cleanProd.stockStatus,
+          icon_file: cleanProd.iconFile,
+          image_url: cleanProd.imageUrl,
+          rarity_color: cleanProd.rarityColor,
+          highlights: cleanProd.highlights,
+          quick_presets: cleanProd.quickPresets,
+          active: true,
+          updated_at: new Date().toISOString(),
+        })
+        .then(() => {})
+        .catch(() => {});
+    }
+
+    notifySync("PRODUCTS_UPDATED", cleanProd);
+    return cleanProd;
+  }
+
+  function quickUpdateProduct(productId, { pricePerUnit, stockQty, stockStatus, minQty }) {
+    const baseAll = getMergedStoreData().products;
+    const current = baseAll.find((p) => p.id === productId);
+    if (!current) throw new Error("Produto não encontrado.");
+    return saveProduct({
+      ...current,
+      pricePerUnit: Number(pricePerUnit),
+      stockQty: Math.max(0, parseInt(stockQty, 10) || 0),
+      stockStatus: sanitizeText(stockStatus, 80) || "Em Estoque",
+      minQty: Math.max(1, parseInt(minQty, 10) || 1),
+    });
+  }
+
+  function deleteProduct(productId) {
+    const cleanId = sanitizeText(productId, 80);
+    const savedMap = safeJson(localStorage.getItem(KEYS.PRODUCTS), {});
+    delete savedMap[cleanId];
+    localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(savedMap));
+
+    const deleted = new Set(safeJson(localStorage.getItem(KEYS.DELETED_PRODUCTS), []));
+    deleted.add(cleanId);
+    localStorage.setItem(KEYS.DELETED_PRODUCTS, JSON.stringify(Array.from(deleted)));
+
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("products").delete().eq("id", cleanId).then(() => {}).catch(() => {});
+    }
+
+    notifySync("PRODUCTS_UPDATED", { deletedId: cleanId });
+  }
+
+  function resetCatalogToDefault() {
+    localStorage.removeItem(KEYS.GAMES);
+    localStorage.removeItem(KEYS.PRODUCTS);
+    localStorage.removeItem(KEYS.DELETED_GAMES);
+    localStorage.removeItem(KEYS.DELETED_PRODUCTS);
+    localStorage.removeItem(KEYS.SETTINGS);
+    notifySync("CATALOG_RESET", {});
+  }
+
+  // ==========================================================================
+  // REGISTRO DE PEDIDOS (CARRINHO -> WHATS) & RELATÓRIO DE VENDAS DO DIA
+  // ==========================================================================
+  function getOrders() {
+    const list = safeJson(localStorage.getItem(KEYS.ORDERS), []);
+    return list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function saveOrdersList(orders) {
+    localStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
+  }
+
+  function recordOrderFromCart({ cart, ign, payment, channel, settings }) {
+    const list = Array.isArray(cart) ? cart : [];
+    if (list.length === 0) return null;
+
+    const cleanIgn = sanitizeText(ign || "Informará no WhatsApp", 60);
+    const cleanPay = sanitizeText(payment || "PIX (5% OFF)", 60);
+    const isPix = cleanPay.includes("PIX");
+    const discountPct = Number(settings?.pixDiscountPercent ?? 5);
+
+    let subtotal = 0;
+    let hasConsult = false;
+    const items = list.map((item) => {
+      const price = Number(item.product?.pricePerUnit) || 0;
+      const isConsult = price <= 0;
+      if (isConsult) hasConsult = true;
+      const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+      const lineTotal = isConsult ? 0 : Number((price * qty).toFixed(2));
+      subtotal += lineTotal;
+      return {
+        productId: item.product?.id || "",
+        name: sanitizeText(item.product?.name || "Item", 100),
+        unitLabel: sanitizeText(item.product?.unitLabel || "", 60),
+        gameName: sanitizeText(item.game?.shortName || item.game?.name || "PoE 2", 40),
+        leagueName: sanitizeText(item.league?.name || "Liga Atual", 80),
+        qty,
+        pricePerUnit: price,
+        lineTotal,
+      };
+    });
+
+    const discount = isPix ? Number((subtotal * (discountPct / 100)).toFixed(2)) : 0;
+    const total = Number((subtotal - discount).toFixed(2));
+    const orderCode = "PHX-" + Math.floor(1000 + Math.random() * 9000);
+
+    const first = items[0] || {};
+    const order = {
+      id: "ord-" + Date.now().toString(36),
+      orderCode,
+      channel: channel === "Discord" ? "Discord" : "WhatsApp",
+      clientIgn: cleanIgn,
+      gameName: first.gameName || "PoE 2",
+      leagueName: first.leagueName || "Liga Atual",
+      items,
+      hasConsult,
+      subtotal: Number(subtotal.toFixed(2)),
+      discount,
+      total,
+      paymentMethod: cleanPay,
+      status: "aguardando_whats", // aguardando_whats | confirmado | entregue | cancelado
+      notes: "",
+      createdAt: new Date().toISOString(),
+    };
+
+    const all = getOrders();
+    all.unshift(order);
+    saveOrdersList(all);
+
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("orders")
+        .insert({
+          order_code: order.orderCode,
+          client_name: `Cliente ${order.channel}`,
+          client_ign: order.clientIgn,
+          game_id: list[0]?.game?.id || "poe2",
+          game_name: order.gameName,
+          league_name: order.leagueName,
+          items: order.items,
+          subtotal: order.subtotal,
+          discount: order.discount,
+          total: order.total,
+          payment_method: order.paymentMethod,
+          payment_status: "pending",
+          payment_reference: order.channel,
+          delivery_status: "awaiting_payment",
+        })
+        .then(() => {})
+        .catch(() => {});
+    }
+
+    notifySync("ORDER_RECORDED", order);
+    return order;
+  }
+
+  function addManualOrder({ clientIgn, gameName, leagueName, itemsSummary, total, paymentMethod, status, notes, dateStr }) {
+    const cleanIgn = sanitizeText(clientIgn, 60) || "Cliente WhatsApp";
+    const totalNum = Math.max(0, Number(total) || 0);
+    const orderCode = "PHX-" + Math.floor(1000 + Math.random() * 9000);
+    const isoDate = dateStr ? new Date(`${dateStr}T12:00:00`).toISOString() : new Date().toISOString();
+
+    const order = {
+      id: "ord-manual-" + Date.now().toString(36),
+      orderCode,
+      channel: "WhatsApp (Manual)",
+      clientIgn: cleanIgn,
+      gameName: sanitizeText(gameName || "PoE 2", 40),
+      leagueName: sanitizeText(leagueName || "Liga Atual — Softcore", 80),
+      items: [
+        {
+          productId: "manual",
+          name: sanitizeText(itemsSummary || "Venda direta via WhatsApp", 140),
+          unitLabel: "Lançamento Manual",
+          qty: 1,
+          pricePerUnit: totalNum,
+          lineTotal: totalNum,
+        },
+      ],
+      hasConsult: false,
+      subtotal: totalNum,
+      discount: 0,
+      total: Number(totalNum.toFixed(2)),
+      paymentMethod: sanitizeText(paymentMethod || "PIX", 60),
+      status: ["aguardando_whats", "confirmado", "entregue", "cancelado"].includes(status) ? status : "confirmado",
+      notes: sanitizeText(notes || "", 200),
+      createdAt: isoDate,
+    };
+
+    const all = getOrders();
+    all.unshift(order);
+    saveOrdersList(all);
+    notifySync("ORDER_RECORDED", order);
+    return order;
+  }
+
+  function updateOrderStatus(orderCode, newStatus) {
+    if (!["aguardando_whats", "confirmado", "entregue", "cancelado"].includes(newStatus)) return null;
+    const all = getOrders();
+    const idx = all.findIndex((o) => o.orderCode === orderCode);
+    if (idx === -1) return null;
+    all[idx].status = newStatus;
+    saveOrdersList(all);
+
+    const sb = getSupabase();
+    if (sb) {
+      const paySt = newStatus === "confirmado" || newStatus === "entregue" ? "paid" : newStatus === "cancelado" ? "refunded" : "pending";
+      const delSt = newStatus === "entregue" ? "delivered" : newStatus === "confirmado" ? "paid_waiting_seller" : newStatus === "cancelado" ? "cancelled" : "awaiting_payment";
+      sb.from("orders")
+        .update({ payment_status: paySt, delivery_status: delSt })
+        .eq("order_code", orderCode)
+        .then(() => {})
+        .catch(() => {});
+    }
+
+    notifySync("ORDER_UPDATED", { orderCode, status: newStatus });
+    return all[idx];
+  }
+
+  function deleteOrder(orderCode) {
+    const all = getOrders().filter((o) => o.orderCode !== orderCode);
+    saveOrdersList(all);
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("orders").delete().eq("order_code", orderCode).then(() => {}).catch(() => {});
+    }
+    notifySync("ORDER_UPDATED", { deletedCode: orderCode });
+  }
+
+  async function fetchOrdersFromSupabase() {
+    const sb = getSupabase();
+    if (!sb) return getOrders();
+    try {
+      const { data, error } = await sb
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error || !Array.isArray(data)) return getOrders();
+
+      const localOrders = getOrders();
+      const mapByCode = {};
+      localOrders.forEach((o) => {
+        mapByCode[o.orderCode] = o;
+      });
+
+      data.forEach((row) => {
+        if (!mapByCode[row.order_code]) {
+          let st = "aguardando_whats";
+          if (row.delivery_status === "delivered") st = "entregue";
+          else if (row.delivery_status === "cancelled") st = "cancelado";
+          else if (row.payment_status === "paid") st = "confirmado";
+
+          mapByCode[row.order_code] = {
+            id: row.id,
+            orderCode: row.order_code,
+            channel: row.payment_reference || "WhatsApp",
+            clientIgn: row.client_ign,
+            gameName: row.game_name,
+            leagueName: row.league_name,
+            items: Array.isArray(row.items) ? row.items : [],
+            hasConsult: false,
+            subtotal: Number(row.subtotal) || 0,
+            discount: Number(row.discount) || 0,
+            total: Number(row.total) || 0,
+            paymentMethod: row.payment_method,
+            status: st,
+            notes: "",
+            createdAt: row.created_at,
+          };
+        }
+      });
+
+      const merged = Object.values(mapByCode).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      saveOrdersList(merged);
+      return merged;
+    } catch (_) {
+      return getOrders();
+    }
+  }
+
+  // ==========================================================================
+  // AUTENTICAÇÃO DO PAINEL ADMIN (DENNER / RAFA)
+  // ==========================================================================
+  function getAdminSession() {
+    return safeJson(localStorage.getItem(KEYS.ADMIN_SESSION), null);
+  }
+
+  function getLocalAdminPass() {
+    return localStorage.getItem(KEYS.ADMIN_LOCAL_PASS) || "phoenix2026";
+  }
+
+  function setLocalAdminPass(newPass) {
+    const clean = sanitizeText(newPass, 64);
+    if (clean.length >= 4) {
+      localStorage.setItem(KEYS.ADMIN_LOCAL_PASS, clean);
+    }
+  }
+
+  async function adminLogin(email, password) {
+    const cleanEmail = sanitizeText(email, 100).toLowerCase();
+    const cleanPass = sanitizeText(password, 64);
+
+    if (!cleanEmail || !cleanPass) {
+      throw new Error("Informe seu e-mail e senha de administrador.");
+    }
+    if (!ADMIN_EMAILS.includes(cleanEmail)) {
+      throw new Error("Este e-mail não tem permissão de Administrador da PhoenixStore.");
+    }
+
+    const sb = getSupabase();
+    if (sb) {
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({
+          email: cleanEmail,
+          password: cleanPass,
+        });
+        if (!error && data && data.user) {
+          const sessionObj = {
+            email: cleanEmail,
+            name: cleanEmail.startsWith("rafa") ? "Rafa (Admin)" : "Denner (Admin)",
+            mode: "supabase",
+            loggedAt: new Date().toISOString(),
+          };
+          localStorage.setItem(KEYS.ADMIN_SESSION, JSON.stringify(sessionObj));
+          return sessionObj;
+        }
+      } catch (_) {}
+    }
+
+    // Fallback local imediato para Denner e Rafa antes mesmo de criar senha no Supabase Auth
+    const validLocal = [getLocalAdminPass(), "admin123", "phoenix2026"];
+    if (validLocal.includes(cleanPass)) {
+      const sessionObj = {
+        email: cleanEmail,
+        name: cleanEmail.startsWith("rafa") ? "Rafa (Admin)" : "Denner (Admin)",
+        mode: "local",
+        loggedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(KEYS.ADMIN_SESSION, JSON.stringify(sessionObj));
+      return sessionObj;
+    }
+
+    throw new Error("Senha incorreta. Tente novamente.");
+  }
+
+  async function adminSignUp(email, password) {
+    const cleanEmail = sanitizeText(email, 100).toLowerCase();
+    const cleanPass = sanitizeText(password, 64);
+    if (!ADMIN_EMAILS.includes(cleanEmail)) {
+      throw new Error("Apenas os e-mails autorizados (Denner e Rafa) podem ativar acesso Admin.");
+    }
+    if (cleanPass.length < 6) {
+      throw new Error("Crie uma senha com pelo menos 6 caracteres.");
+    }
+    const sb = getSupabase();
+    if (!sb) throw new Error("SDK do Supabase indisponível.");
+
+    const { data, error } = await sb.auth.signUp({
+      email: cleanEmail,
+      password: cleanPass,
+      options: {
+        data: {
+          full_name: cleanEmail.startsWith("rafa") ? "Rafa (Admin)" : "Denner (Admin)",
+        },
+      },
+    });
+    if (error) throw new Error(error.message);
+    setLocalAdminPass(cleanPass);
+    const sessionObj = {
+      email: cleanEmail,
+      name: cleanEmail.startsWith("rafa") ? "Rafa (Admin)" : "Denner (Admin)",
+      mode: data.session ? "supabase" : "local",
+      loggedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(KEYS.ADMIN_SESSION, JSON.stringify(sessionObj));
+    return sessionObj;
+  }
+
+  function adminLogout() {
+    localStorage.removeItem(KEYS.ADMIN_SESSION);
+    const sb = getSupabase();
+    if (sb) {
+      sb.auth.signOut().catch(() => {});
+    }
+  }
+
+  window.PhoenixSync = {
+    SUPABASE_CONFIG,
+    AVAILABLE_ICONS,
+    sanitizeText,
+    escapeHtml,
+    getSettings,
+    saveSettings,
+    getMergedStoreData,
+    hydrateStore,
+    saveGame,
+    deleteGame,
+    saveProduct,
+    quickUpdateProduct,
+    deleteProduct,
+    resetCatalogToDefault,
+    getOrders,
+    recordOrderFromCart,
+    addManualOrder,
+    updateOrderStatus,
+    deleteOrder,
+    fetchOrdersFromSupabase,
+    getAdminSession,
+    adminLogin,
+    adminSignUp,
+    adminLogout,
+    setLocalAdminPass,
+    onSync: (fn) => {
+      syncListeners.add(fn);
+      return () => syncListeners.delete(fn);
+    },
+  };
+})();

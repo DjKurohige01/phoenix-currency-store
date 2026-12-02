@@ -1,0 +1,1370 @@
+<!doctype html>
+<html lang="pt-BR" class="dark scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Painel de Gestão & Vendas — PhoenixStore</title>
+    <link rel="icon" href="./assets/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+      tailwind.config = {
+        darkMode: ["class"],
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Poppins", "system-ui", "sans-serif"] },
+            colors: {
+              background: "hsl(240 10% 4%)",
+              foreground: "hsl(0 0% 96%)",
+              card: "hsl(240 6% 8%)",
+              primary: "hsl(24 95% 53%)",
+              "primary-foreground": "hsl(0 0% 100%)",
+              muted: "hsl(0 0% 12%)",
+              "muted-foreground": "hsl(0 0% 62%)",
+              border: "hsl(0 0% 15%)",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        --background: 240 10% 4%;
+        --foreground: 0 0% 96%;
+        --card: 240 6% 8%;
+        --primary: 24 95% 53%;
+        --border: 0 0% 15%;
+      }
+      * {
+        border-color: hsl(var(--border));
+      }
+      body {
+        background-color: hsl(var(--background));
+        color: hsl(var(--foreground));
+        font-family: "Poppins", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .glow-btn {
+        transition: all 0.2s ease;
+      }
+      .glow-btn:hover {
+        box-shadow: 0 0 24px hsl(var(--primary) / 0.55);
+        transform: translateY(-1px);
+      }
+    </style>
+  </head>
+  <body class="relative isolate min-h-screen overflow-x-hidden bg-transparent text-foreground">
+    <!-- Background PhoenixStore -->
+    <div class="fixed inset-0 -z-10 bg-background" aria-hidden="true">
+      <img src="./assets/bg.jpg" alt="" class="h-full w-full object-cover object-center opacity-85" />
+      <div class="absolute inset-0 bg-gradient-to-b from-background/85 via-background/80 to-background/95"></div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- TELA DE LOGIN DO PAINEL DE GESTÃO                                    -->
+    <!-- ==================================================================== -->
+    <main id="admin-login-screen" class="flex min-h-screen items-center justify-center px-4 py-10">
+      <div class="w-full max-w-md rounded-2xl border border-primary/40 bg-card/95 p-7 shadow-[0_0_60px_-20px_hsl(var(--primary)/0.45)] backdrop-blur">
+        <div class="flex items-center gap-3">
+          <img src="./assets/phoenix-logo.png" alt="PhoenixStore" class="h-11 w-auto" />
+          <div>
+            <span class="rounded-md border border-primary/40 bg-primary/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary">
+              Área Restrita
+            </span>
+            <h1 class="mt-0.5 text-lg font-black text-white">Painel de Gestão & Vendas</h1>
+          </div>
+        </div>
+
+        <p class="mt-3 text-xs text-muted-foreground">
+          Acesse para gerenciar preços, estoque, novos jogos, serviços e conferir o relatório diário de vendas enviadas para o WhatsApp.
+        </p>
+
+        <form id="admin-login-form" class="mt-5 space-y-3.5 text-xs">
+          <div>
+            <label class="block font-bold uppercase text-muted-foreground">E-mail do Administrador</label>
+            <input
+              id="adm-email"
+              type="email"
+              required
+              maxlength="100"
+              placeholder="dennerinfo@gmail.com"
+              class="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-3 text-sm text-white focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-muted-foreground">Senha</label>
+            <input
+              id="adm-password"
+              type="password"
+              required
+              maxlength="64"
+              placeholder="••••••••"
+              class="mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-3 text-sm text-white focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <p id="adm-login-error" class="hidden rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-300"></p>
+
+          <button
+            type="submit"
+            class="glow-btn w-full rounded-xl bg-primary py-3.5 text-sm font-black text-primary-foreground"
+          >
+            Entrar no Painel
+          </button>
+
+          <button
+            type="button"
+            id="adm-signup-btn"
+            class="w-full rounded-xl border border-border bg-background py-2.5 text-xs font-bold text-muted-foreground transition-colors hover:border-primary hover:text-white"
+          >
+            Primeiro acesso? Ativar minha senha na nuvem (Supabase)
+          </button>
+        </form>
+
+        <div class="mt-5 border-t border-border pt-4 text-center text-[11px] text-muted-foreground">
+          Acesso exclusivo para <strong>Denner</strong> e <strong>Rafa</strong>.
+          <br />
+          <a href="./index.html" class="mt-2 inline-block font-bold text-primary hover:underline">
+            ← Voltar para a Loja Pública
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================================================================== -->
+    <!-- PAINEL PRINCIPAL DE GESTÃO (VISÍVEL APÓS LOGIN)                      -->
+    <!-- ==================================================================== -->
+    <div id="admin-app-screen" class="hidden min-h-screen flex-col">
+      <!-- Header -->
+      <header class="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-md">
+        <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5">
+          <div class="flex items-center gap-3">
+            <img src="./assets/phoenix-logo.png" alt="PhoenixStore" class="h-9 w-auto" />
+            <span class="rounded-md border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary">
+              Painel de Gestão & Vendas
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <span id="adm-user-badge" class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300">
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              Admin Online
+            </span>
+            <a
+              href="./index.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-3.5 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+            >
+              <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
+              <span>Ver Loja Online</span>
+            </a>
+            <button
+              type="button"
+              id="adm-logout-btn"
+              class="rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold text-muted-foreground hover:border-red-400 hover:text-red-400"
+            >
+              Sair
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Abas -->
+        <div class="border-t border-border/60 bg-card/70">
+          <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-5 py-2.5">
+            <button type="button" data-adm-tab="sales" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
+              📊 Relatório de Vendas (WhatsApp)
+            </button>
+            <button type="button" data-adm-tab="products" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
+              🏷️ Produtos, Serviços & Estoque
+            </button>
+            <button type="button" data-adm-tab="games" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
+              🎮 Jogos & Ligas
+            </button>
+            <button type="button" data-adm-tab="settings" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
+              ⚙️ Configurações & Supabase
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Conteúdo das Abas -->
+      <main class="mx-auto w-full max-w-7xl flex-1 px-5 py-7">
+        <div id="adm-tab-content"></div>
+      </main>
+    </div>
+
+    <!-- Modal Genérico (Produto / Serviço / Jogo / Venda Manual) -->
+    <div id="adm-modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <div class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-primary/40 bg-card p-6 shadow-2xl">
+        <button
+          type="button"
+          id="adm-modal-close"
+          class="absolute right-4 top-4 rounded-lg border border-border p-1.5 text-muted-foreground hover:border-primary hover:text-white"
+        >
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+        <div id="adm-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div
+      id="adm-toast"
+      class="pointer-events-none fixed bottom-6 right-6 z-50 flex translate-y-10 items-center gap-2.5 rounded-xl border border-primary bg-card/95 px-4 py-3 text-xs font-bold text-white opacity-0 shadow-2xl transition-all duration-300"
+    >
+      <span class="rounded-full bg-primary/20 p-1 text-primary"><i data-lucide="check" class="h-4 w-4"></i></span>
+      <span id="adm-toast-msg">Salvo!</span>
+    </div>
+
+    <script src="./catalog-config.js"></script>
+    <script src="./store-sync.js"></script>
+    <script>
+      const PS = window.PhoenixSync;
+
+      const admState = {
+        activeTab: "sales", // sales | products | games | settings
+        salesPeriod: "today", // today | 7d | month | all | custom
+        salesCustomDate: new Date().toISOString().slice(0, 10),
+        salesStatusFilter: "all",
+        salesSearch: "",
+        prodGameFilter: "all",
+        prodCatFilter: "all",
+        prodSearch: "",
+      };
+
+      function formatBRL(v) {
+        return (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function formatDateTime(iso) {
+        try {
+          return new Date(iso).toLocaleString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        } catch (_) {
+          return "";
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("adm-toast");
+        document.getElementById("adm-toast-msg").textContent = msg;
+        el.classList.remove("translate-y-10", "opacity-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add("translate-y-10", "opacity-0"), 2600);
+      }
+
+      function openModal(html) {
+        const bd = document.getElementById("adm-modal-backdrop");
+        document.getElementById("adm-modal-body").innerHTML = html;
+        bd.classList.remove("hidden");
+        bd.classList.add("flex");
+        lucide.createIcons();
+      }
+
+      function closeModal() {
+        const bd = document.getElementById("adm-modal-backdrop");
+        bd.classList.add("hidden");
+        bd.classList.remove("flex");
+      }
+
+      document.getElementById("adm-modal-close").addEventListener("click", closeModal);
+      document.getElementById("adm-modal-backdrop").addEventListener("click", (e) => {
+        if (e.target.id === "adm-modal-backdrop") closeModal();
+      });
+
+      // ======================================================================
+      // LOGIN / SESSÃO ADMIN
+      // ======================================================================
+      function checkAuthView() {
+        const session = PS.getAdminSession();
+        const loginScreen = document.getElementById("admin-login-screen");
+        const appScreen = document.getElementById("admin-app-screen");
+
+        if (session) {
+          loginScreen.classList.add("hidden");
+          appScreen.classList.remove("hidden");
+          appScreen.classList.add("flex");
+          document.getElementById("adm-user-badge").innerHTML = `
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            ${PS.escapeHtml(session.name)}
+          `;
+          PS.fetchOrdersFromSupabase().then(() => renderActiveTab());
+          renderActiveTab();
+        } else {
+          appScreen.classList.add("hidden");
+          appScreen.classList.remove("flex");
+          loginScreen.classList.remove("hidden");
+        }
+        lucide.createIcons();
+      }
+
+      document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("adm-login-error");
+        errEl.classList.add("hidden");
+        try {
+          await PS.adminLogin(
+            document.getElementById("adm-email").value,
+            document.getElementById("adm-password").value
+          );
+          checkAuthView();
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("adm-signup-btn").addEventListener("click", async () => {
+        const errEl = document.getElementById("adm-login-error");
+        errEl.classList.add("hidden");
+        try {
+          await PS.adminSignUp(
+            document.getElementById("adm-email").value,
+            document.getElementById("adm-password").value
+          );
+          showToast("Senha ativada com sucesso!");
+          checkAuthView();
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("adm-logout-btn").addEventListener("click", () => {
+        PS.adminLogout();
+        checkAuthView();
+      });
+
+      // Navegação de Abas
+      document.querySelectorAll("[data-adm-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          admState.activeTab = btn.getAttribute("data-adm-tab");
+          renderActiveTab();
+        });
+      });
+
+      function renderActiveTab() {
+        document.querySelectorAll("[data-adm-tab]").forEach((btn) => {
+          const isAct = btn.getAttribute("data-adm-tab") === admState.activeTab;
+          btn.className = isAct
+            ? "adm-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground shadow"
+            : "adm-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-background hover:text-white";
+        });
+
+        const container = document.getElementById("adm-tab-content");
+        if (admState.activeTab === "sales") renderSalesReportTab(container);
+        else if (admState.activeTab === "products") renderProductsTab(container);
+        else if (admState.activeTab === "games") renderGamesTab(container);
+        else if (admState.activeTab === "settings") renderSettingsTab(container);
+
+        lucide.createIcons();
+      }
+
+      // ======================================================================
+      // ABA 1: RELATÓRIO DE VENDAS (CONFERÊNCIA WHATSAPP)
+      // ======================================================================
+      function filterOrdersByPeriod(orders) {
+        const now = new Date();
+        const todayStr = now.toISOString().slice(0, 10);
+
+        return orders.filter((o) => {
+          const d = new Date(o.createdAt);
+          const dStr = isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+
+          if (admState.salesPeriod === "today" && dStr !== todayStr) return false;
+          if (admState.salesPeriod === "custom" && dStr !== admState.salesCustomDate) return false;
+          if (admState.salesPeriod === "7d") {
+            const diff = (now - d) / (1000 * 60 * 60 * 24);
+            if (diff > 7) return false;
+          }
+          if (admState.salesPeriod === "month") {
+            if (d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return false;
+          }
+
+          if (admState.salesStatusFilter !== "all" && o.status !== admState.salesStatusFilter) return false;
+
+          const q = admState.salesSearch.trim().toLowerCase();
+          if (q) {
+            const itemsText = (o.items || []).map((i) => i.name).join(" ").toLowerCase();
+            const match =
+              (o.orderCode || "").toLowerCase().includes(q) ||
+              (o.clientIgn || "").toLowerCase().includes(q) ||
+              itemsText.includes(q);
+            if (!match) return false;
+          }
+
+          return true;
+        });
+      }
+
+      function getOrderStatusBadge(status) {
+        const map = {
+          aguardando_whats: { label: "Aguardando no Whats", cls: "border-amber-500/40 bg-amber-500/15 text-amber-300" },
+          confirmado: { label: "Pago / Confirmado", cls: "border-cyan-500/40 bg-cyan-500/15 text-cyan-300" },
+          entregue: { label: "Entregue ✓", cls: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300" },
+          cancelado: { label: "Cancelado", cls: "border-red-500/40 bg-red-500/15 text-red-300" },
+        };
+        return map[status] || map.aguardando_whats;
+      }
+
+      function renderSalesReportTab(container) {
+        const allOrders = PS.getOrders();
+        const filtered = filterOrdersByPeriod(allOrders);
+
+        const confirmedOrders = filtered.filter((o) => o.status === "confirmado" || o.status === "entregue");
+        const waitingOrders = filtered.filter((o) => o.status === "aguardando_whats");
+
+        const confirmedTotal = confirmedOrders.reduce((acc, o) => acc + (Number(o.total) || 0), 0);
+        const waitingTotal = waitingOrders.reduce((acc, o) => acc + (Number(o.total) || 0), 0);
+        const avgTicket = confirmedOrders.length > 0 ? confirmedTotal / confirmedOrders.length : 0;
+
+        container.innerHTML = `
+          <!-- Cabeçalho do Relatório + Ações Rápidas -->
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-black text-white">Relatório de Vendas & Conferência WhatsApp</h2>
+              <p class="text-xs text-muted-foreground">
+                Todo pedido enviado pelo cliente no carrinho gera um código <strong>#PHX-XXXX</strong> aqui para você conferir com o que chegou no WhatsApp.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="btn-manual-sale"
+                class="glow-btn inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-extrabold text-primary-foreground"
+              >
+                <i data-lucide="plus" class="h-4 w-4"></i> Lançar Venda Manual
+              </button>
+              <button
+                type="button"
+                id="btn-copy-summary"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20"
+              >
+                <i data-lucide="copy" class="h-4 w-4"></i> Copiar Resumo do Dia
+              </button>
+              <button
+                type="button"
+                id="btn-export-csv"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs font-bold text-white hover:border-primary"
+              >
+                <i data-lucide="download" class="h-4 w-4 text-primary"></i> Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- KPIs -->
+          <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-2xl border border-emerald-500/40 bg-card/90 p-5 backdrop-blur">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Vendas Confirmadas (Pagas)</span>
+              <p class="mt-2 text-3xl font-black text-emerald-400">${formatBRL(confirmedTotal)}</p>
+              <p class="mt-1 text-xs text-muted-foreground">${confirmedOrders.length} pedido(s) confirmado(s)/entregue(s)</p>
+            </div>
+            <div class="rounded-2xl border border-amber-500/40 bg-card/90 p-5 backdrop-blur">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Aguardando Conferência no Whats</span>
+              <p class="mt-2 text-3xl font-black text-amber-300">${formatBRL(waitingTotal)}</p>
+              <p class="mt-1 text-xs text-muted-foreground">${waitingOrders.length} pedido(s) enviado(s) pelo carrinho</p>
+            </div>
+            <div class="rounded-2xl border border-border bg-card/90 p-5 backdrop-blur">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Total de Pedidos no Período</span>
+              <p class="mt-2 text-3xl font-black text-white">${filtered.length}</p>
+              <p class="mt-1 text-xs text-muted-foreground">Inclui pendentes e confirmados</p>
+            </div>
+            <div class="rounded-2xl border border-border bg-card/90 p-5 backdrop-blur">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Ticket Médio (Confirmadas)</span>
+              <p class="mt-2 text-3xl font-black text-primary">${formatBRL(avgTicket)}</p>
+              <p class="mt-1 text-xs text-muted-foreground">Média por venda paga</p>
+            </div>
+          </div>
+
+          <!-- Filtros de Período e Busca -->
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/85 p-4 backdrop-blur">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${[
+                { id: "today", label: "Hoje" },
+                { id: "7d", label: "Últimos 7 dias" },
+                { id: "month", label: "Este Mês" },
+                { id: "all", label: "Todos" },
+                { id: "custom", label: "Data Específica" },
+              ]
+                .map(
+                  (p) => `
+                  <button
+                    type="button"
+                    data-sales-period="${p.id}"
+                    class="rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                      admState.salesPeriod === p.id
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-white"
+                    }"
+                  >
+                    ${p.label}
+                  </button>
+                `
+                )
+                .join("")}
+              ${
+                admState.salesPeriod === "custom"
+                  ? `<input id="sales-custom-date" type="date" value="${admState.salesCustomDate}" class="ml-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-white" />`
+                  : ""
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="sales-status-filter" class="rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-white">
+                <option value="all" ${admState.salesStatusFilter === "all" ? "selected" : ""}>Todos os Status</option>
+                <option value="aguardando_whats" ${admState.salesStatusFilter === "aguardando_whats" ? "selected" : ""}>Aguardando Whats</option>
+                <option value="confirmado" ${admState.salesStatusFilter === "confirmado" ? "selected" : ""}>Pago / Confirmado</option>
+                <option value="entregue" ${admState.salesStatusFilter === "entregue" ? "selected" : ""}>Entregue</option>
+                <option value="cancelado" ${admState.salesStatusFilter === "cancelado" ? "selected" : ""}>Cancelado</option>
+              </select>
+              <input
+                id="sales-search-inp"
+                type="text"
+                maxlength="60"
+                value="${PS.escapeHtml(admState.salesSearch)}"
+                placeholder="Buscar #PHX, IGN ou item..."
+                class="rounded-lg border border-border bg-background px-3 py-2 text-xs text-white placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Tabela de Pedidos -->
+          <div class="mt-4 overflow-x-auto rounded-2xl border border-border bg-card/90 backdrop-blur">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-border bg-background/80 text-[11px] font-extrabold uppercase text-muted-foreground">
+                <tr>
+                  <th class="px-4 py-3.5">Código / Data</th>
+                  <th class="px-4 py-3.5">IGN / Jogo</th>
+                  <th class="px-4 py-3.5">Itens do Pedido</th>
+                  <th class="px-4 py-3.5">Pagamento</th>
+                  <th class="px-4 py-3.5">Total</th>
+                  <th class="px-4 py-3.5">Status</th>
+                  <th class="px-4 py-3.5 text-right">Conferir / Ações</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/60">
+                ${
+                  filtered.length === 0
+                    ? `<tr><td colspan="7" class="px-6 py-12 text-center text-sm text-muted-foreground">Nenhum pedido encontrado neste período. Quando um cliente clicar em "Finalizar Pedido no WhatsApp" na loja, o pedido aparece aqui na hora!</td></tr>`
+                    : filtered
+                        .map((o) => {
+                          const st = getOrderStatusBadge(o.status);
+                          const itemsList = (o.items || []).map((i) => `${i.qty}x ${i.name}`).join(", ");
+                          return `
+                            <tr class="hover:bg-background/50">
+                              <td class="px-4 py-3.5">
+                                <span class="font-black text-primary">#${PS.escapeHtml(o.orderCode)}</span>
+                                <p class="text-[11px] text-muted-foreground">${formatDateTime(o.createdAt)}</p>
+                                <span class="text-[10px] uppercase text-muted-foreground">${PS.escapeHtml(o.channel || "WhatsApp")}</span>
+                              </td>
+                              <td class="px-4 py-3.5">
+                                <p class="font-bold text-white">${PS.escapeHtml(o.clientIgn)}</p>
+                                <p class="text-[11px] text-muted-foreground">${PS.escapeHtml(o.gameName)} • ${PS.escapeHtml(o.leagueName)}</p>
+                              </td>
+                              <td class="px-4 py-3.5 max-w-xs">
+                                <p class="text-white">${PS.escapeHtml(itemsList)}</p>
+                                ${o.notes ? `<p class="text-[11px] text-amber-300">${PS.escapeHtml(o.notes)}</p>` : ""}
+                              </td>
+                              <td class="px-4 py-3.5 text-muted-foreground">${PS.escapeHtml(o.paymentMethod)}</td>
+                              <td class="px-4 py-3.5 font-black text-white">
+                                ${o.total > 0 ? formatBRL(o.total) : "Sob Consulta"}
+                              </td>
+                              <td class="px-4 py-3.5">
+                                <span class="inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${st.cls}">
+                                  ${st.label}
+                                </span>
+                              </td>
+                              <td class="px-4 py-3.5 text-right">
+                                <div class="inline-flex items-center gap-1">
+                                  <button type="button" data-ord-status="confirmado" data-ord-code="${PS.escapeHtml(o.orderCode)}" title="Confirmar Pagamento" class="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2 py-1 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500 hover:text-black">✓ Pago</button>
+                                  <button type="button" data-ord-status="entregue" data-ord-code="${PS.escapeHtml(o.orderCode)}" title="Marcar Entregue" class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500 hover:text-black">📦 Entregue</button>
+                                  <button type="button" data-ord-status="cancelado" data-ord-code="${PS.escapeHtml(o.orderCode)}" title="Cancelar" class="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-bold text-muted-foreground hover:text-red-400">✕</button>
+                                  <button type="button" data-ord-delete="${PS.escapeHtml(o.orderCode)}" title="Excluir" class="rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] text-red-400 hover:bg-red-500 hover:text-white">🗑️</button>
+                                </div>
+                              </td>
+                            </tr>
+                          `;
+                        })
+                        .join("")
+                }
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        // Eventos da Aba Vendas
+        container.querySelectorAll("[data-sales-period]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            admState.salesPeriod = btn.getAttribute("data-sales-period");
+            renderActiveTab();
+          });
+        });
+
+        const customDateInp = document.getElementById("sales-custom-date");
+        if (customDateInp) {
+          customDateInp.addEventListener("change", (e) => {
+            admState.salesCustomDate = e.target.value;
+            renderActiveTab();
+          });
+        }
+
+        document.getElementById("sales-status-filter").addEventListener("change", (e) => {
+          admState.salesStatusFilter = e.target.value;
+          renderActiveTab();
+        });
+
+        document.getElementById("sales-search-inp").addEventListener("input", (e) => {
+          admState.salesSearch = e.target.value;
+          renderActiveTab();
+        });
+
+        container.querySelectorAll("[data-ord-status]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const code = btn.getAttribute("data-ord-code");
+            const st = btn.getAttribute("data-ord-status");
+            PS.updateOrderStatus(code, st);
+            showToast(`Pedido #${code} atualizado!`);
+            renderActiveTab();
+          });
+        });
+
+        container.querySelectorAll("[data-ord-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const code = btn.getAttribute("data-ord-delete");
+            if (!confirm(`Excluir o pedido #${code} do relatório?`)) return;
+            PS.deleteOrder(code);
+            showToast(`Pedido #${code} excluído.`);
+            renderActiveTab();
+          });
+        });
+
+        document.getElementById("btn-manual-sale").addEventListener("click", openManualSaleModal);
+
+        document.getElementById("btn-copy-summary").addEventListener("click", () => {
+          const lines = [
+            `📊 *FECHAMENTO PHOENIXSTORE*`,
+            `✅ Vendas Confirmadas: ${confirmedOrders.length} (${formatBRL(confirmedTotal)})`,
+            `⏳ Aguardando Whats: ${waitingOrders.length} (${formatBRL(waitingTotal)})`,
+            ``,
+            ...confirmedOrders.map(
+              (o) => `• #${o.orderCode} | ${o.clientIgn} | ${(o.items || []).map((i) => `${i.qty}x ${i.name}`).join(", ")} | ${formatBRL(o.total)}`
+            ),
+          ].join("\n");
+          if (navigator.clipboard) navigator.clipboard.writeText(lines).catch(() => {});
+          showToast("Resumo copiado para colar no WhatsApp!");
+        });
+
+        document.getElementById("btn-export-csv").addEventListener("click", () => {
+          const header = "Codigo,Data,Canal,IGN,Jogo,Liga,Itens,Pagamento,Total,Status\n";
+          const rows = filtered
+            .map((o) => {
+              const itemsStr = (o.items || []).map((i) => `${i.qty}x ${i.name}`).join(" | ");
+              return [
+                o.orderCode,
+                o.createdAt,
+                o.channel,
+                `"${(o.clientIgn || "").replace(/"/g, '""')}"`,
+                `"${(o.gameName || "").replace(/"/g, '""')}"`,
+                `"${(o.leagueName || "").replace(/"/g, '""')}"`,
+                `"${itemsStr.replace(/"/g, '""')}"`,
+                `"${(o.paymentMethod || "").replace(/"/g, '""')}"`,
+                o.total,
+                o.status,
+              ].join(",");
+            })
+            .join("\n");
+          const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `phoenix-vendas-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+      }
+
+      function openManualSaleModal() {
+        const today = new Date().toISOString().slice(0, 10);
+        openModal(`
+          <h3 class="text-lg font-black text-white">➕ Lançar Venda Manual (WhatsApp)</h3>
+          <p class="mt-1 text-xs text-muted-foreground">Registre uma venda fechada diretamente no WhatsApp para entrar no fechamento do dia.</p>
+          <form id="manual-sale-form" class="mt-4 space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-muted-foreground">Nick do Cliente (IGN) *</label>
+                <input id="ms-ign" type="text" required maxlength="60" placeholder="Ex: Exile_BR" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Data da Venda</label>
+                <input id="ms-date" type="date" value="${today}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-muted-foreground">Jogo</label>
+                <input id="ms-game" type="text" maxlength="40" value="Path of Exile 2" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Valor Total (R$) *</label>
+                <input id="ms-total" type="number" step="0.01" min="0" required placeholder="45.00" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-bold text-muted-foreground">O que foi vendido *</label>
+              <input id="ms-items" type="text" required maxlength="140" placeholder="Ex: 10x Divine Orb + 1x Ascendancy Carry" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-muted-foreground">Pagamento</label>
+                <select id="ms-pay" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                  <option value="PIX">PIX</option>
+                  <option value="Cartão de Crédito">Cartão de Crédito</option>
+                  <option value="USDT / Cripto">USDT / Cripto</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Status</label>
+                <select id="ms-status" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                  <option value="entregue">Entregue ✓</option>
+                  <option value="confirmado">Pago / Confirmado</option>
+                  <option value="aguardando_whats">Aguardando no Whats</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="glow-btn w-full rounded-xl bg-primary py-3 text-sm font-black text-primary-foreground">
+              Registrar Venda no Relatório
+            </button>
+          </form>
+        `);
+
+        document.getElementById("manual-sale-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          PS.addManualOrder({
+            clientIgn: document.getElementById("ms-ign").value,
+            dateStr: document.getElementById("ms-date").value,
+            gameName: document.getElementById("ms-game").value,
+            total: document.getElementById("ms-total").value,
+            itemsSummary: document.getElementById("ms-items").value,
+            paymentMethod: document.getElementById("ms-pay").value,
+            status: document.getElementById("ms-status").value,
+          });
+          closeModal();
+          showToast("Venda lançada no relatório!");
+          renderActiveTab();
+        });
+      }
+
+      // ======================================================================
+      // ABA 2: PRODUTOS, SERVIÇOS & ESTOQUE (EDITAR / ADICIONAR / EXCLUIR)
+      // ======================================================================
+      function renderProductsTab(container) {
+        const data = PS.getMergedStoreData();
+        const games = data.games || [];
+        const products = (data.products || []).filter((p) => {
+          if (admState.prodGameFilter !== "all" && p.gameId !== admState.prodGameFilter) return false;
+          if (admState.prodCatFilter !== "all" && p.categoryId !== admState.prodCatFilter) return false;
+          const q = admState.prodSearch.trim().toLowerCase();
+          if (q && !p.name.toLowerCase().includes(q) && !(p.subtitle || "").toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-black text-white">Produtos, Serviços & Estoque</h2>
+              <p class="text-xs text-muted-foreground">
+                Edite valores, quantidade em estoque e status direto na tabela ou adicione novas Currencies, Serviços (Leveling/Boost) e Itens.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btn-new-product"
+              class="glow-btn inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-extrabold text-primary-foreground"
+            >
+              <i data-lucide="plus" class="h-4 w-4"></i> + Novo Produto / Serviço
+            </button>
+          </div>
+
+          <!-- Filtros -->
+          <div class="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/85 p-4 text-xs">
+            <select id="pf-game" class="rounded-lg border border-border bg-background px-3 py-2 font-bold text-white">
+              <option value="all">Todos os Jogos</option>
+              ${games.map((g) => `<option value="${PS.escapeHtml(g.id)}" ${admState.prodGameFilter === g.id ? "selected" : ""}>${PS.escapeHtml(g.name)}</option>`).join("")}
+            </select>
+            <select id="pf-cat" class="rounded-lg border border-border bg-background px-3 py-2 font-bold text-white">
+              <option value="all" ${admState.prodCatFilter === "all" ? "selected" : ""}>Todas as Categorias</option>
+              <option value="currency" ${admState.prodCatFilter === "currency" ? "selected" : ""}>Currency (Moedas)</option>
+              <option value="services" ${admState.prodCatFilter === "services" ? "selected" : ""}>Services & Boost</option>
+              <option value="items" ${admState.prodCatFilter === "items" ? "selected" : ""}>Itens & Builds</option>
+            </select>
+            <input
+              id="pf-search"
+              type="text"
+              maxlength="60"
+              value="${PS.escapeHtml(admState.prodSearch)}"
+              placeholder="Buscar produto ou serviço..."
+              class="flex-1 min-w-[200px] rounded-lg border border-border bg-background px-3 py-2 text-white placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <!-- Tabela com Edição Inline -->
+          <div class="mt-4 overflow-x-auto rounded-2xl border border-border bg-card/90 backdrop-blur">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-border bg-background/80 text-[11px] font-extrabold uppercase text-muted-foreground">
+                <tr>
+                  <th class="px-4 py-3.5">Produto / Serviço</th>
+                  <th class="px-4 py-3.5">Jogo / Cat.</th>
+                  <th class="px-4 py-3.5">Preço (R$)</th>
+                  <th class="px-4 py-3.5">Estoque (Qtd)</th>
+                  <th class="px-4 py-3.5">Qtd Mín.</th>
+                  <th class="px-4 py-3.5">Status na Loja</th>
+                  <th class="px-4 py-3.5 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/60">
+                ${products
+                  .map((p) => {
+                    const iconSrc = p.iconFile ? `./assets/icons/${p.iconFile}` : p.imageUrl || "./assets/favicon.png";
+                    return `
+                      <tr class="hover:bg-background/40">
+                        <td class="px-4 py-3">
+                          <div class="flex items-center gap-3">
+                            <img src="${PS.escapeHtml(iconSrc)}" class="h-9 w-9 rounded-lg border border-border bg-background object-contain p-1" />
+                            <div>
+                              <p class="font-extrabold text-white">${PS.escapeHtml(p.name)}</p>
+                              <p class="text-[11px] text-muted-foreground">${PS.escapeHtml(p.unitLabel)}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="px-4 py-3 font-bold uppercase text-primary">
+                          ${PS.escapeHtml(p.gameId)} • ${PS.escapeHtml(p.categoryId)}
+                        </td>
+                        <td class="px-4 py-3">
+                          <input type="number" step="0.01" min="0" data-qp-price="${PS.escapeHtml(p.id)}" value="${Number(p.pricePerUnit || 0).toFixed(2)}" class="w-24 rounded-lg border border-border bg-background px-2.5 py-1.5 font-bold text-white" />
+                        </td>
+                        <td class="px-4 py-3">
+                          <input type="number" min="0" step="1" data-qp-stockqty="${PS.escapeHtml(p.id)}" value="${p.stockQty ?? 999}" class="w-20 rounded-lg border border-border bg-background px-2.5 py-1.5 font-bold text-white" />
+                        </td>
+                        <td class="px-4 py-3">
+                          <input type="number" min="1" step="1" data-qp-minqty="${PS.escapeHtml(p.id)}" value="${p.minQty || 1}" class="w-16 rounded-lg border border-border bg-background px-2.5 py-1.5 font-bold text-white" />
+                        </td>
+                        <td class="px-4 py-3">
+                          <input type="text" maxlength="80" data-qp-status="${PS.escapeHtml(p.id)}" value="${PS.escapeHtml(p.stockStatus || "Em Estoque")}" class="w-full min-w-[160px] rounded-lg border border-border bg-background px-2.5 py-1.5 text-white" />
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                          <div class="inline-flex items-center gap-1.5">
+                            <button type="button" data-qp-save="${PS.escapeHtml(p.id)}" class="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[11px] font-extrabold text-black hover:bg-emerald-400">Salvar</button>
+                            <button type="button" data-qp-edit="${PS.escapeHtml(p.id)}" class="rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] font-bold text-white hover:border-primary">Editar</button>
+                            <button type="button" data-qp-del="${PS.escapeHtml(p.id)}" data-qp-name="${PS.escapeHtml(p.name)}" class="rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-400 hover:bg-red-500 hover:text-white">🗑️</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        document.getElementById("pf-game").addEventListener("change", (e) => {
+          admState.prodGameFilter = e.target.value;
+          renderActiveTab();
+        });
+        document.getElementById("pf-cat").addEventListener("change", (e) => {
+          admState.prodCatFilter = e.target.value;
+          renderActiveTab();
+        });
+        document.getElementById("pf-search").addEventListener("input", (e) => {
+          admState.prodSearch = e.target.value;
+          renderActiveTab();
+        });
+
+        document.getElementById("btn-new-product").addEventListener("click", () => openProductModal(null));
+
+        container.querySelectorAll("[data-qp-save]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-qp-save");
+            PS.quickUpdateProduct(id, {
+              pricePerUnit: container.querySelector(`[data-qp-price="${id}"]`).value,
+              stockQty: container.querySelector(`[data-qp-stockqty="${id}"]`).value,
+              minQty: container.querySelector(`[data-qp-minqty="${id}"]`).value,
+              stockStatus: container.querySelector(`[data-qp-status="${id}"]`).value,
+            });
+            showToast("Preço e estoque atualizados na loja!");
+          });
+        });
+
+        container.querySelectorAll("[data-qp-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => openProductModal(btn.getAttribute("data-qp-edit")));
+        });
+
+        container.querySelectorAll("[data-qp-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-qp-del");
+            const name = btn.getAttribute("data-qp-name");
+            if (!confirm(`Excluir "${name}" da loja?`)) return;
+            PS.deleteProduct(id);
+            showToast(`"${name}" excluído da loja.`);
+            renderActiveTab();
+          });
+        });
+      }
+
+      function openProductModal(productId) {
+        const data = PS.getMergedStoreData();
+        const games = data.games || [];
+        const existing = productId ? (data.products || []).find((p) => p.id === productId) : null;
+        const p = existing || {
+          id: "",
+          gameId: games[0]?.id || "poe2",
+          categoryId: "currency",
+          name: "",
+          subtitle: "",
+          badge: "",
+          featured: false,
+          pricePerUnit: 10,
+          unitLabel: "1x Unidade",
+          minQty: 1,
+          stockQty: 999,
+          stockStatus: "Estoque Imediato",
+          iconFile: "poe2-divine.png",
+          rarityColor: "orange",
+          quickPresets: [1, 5, 10, 20],
+          highlights: ["Entrega rápida no seu Hideout", "5% OFF automático no PIX"],
+        };
+
+        openModal(`
+          <h3 class="text-lg font-black text-white">${existing ? "✏️ Editar Produto / Serviço" : "➕ Novo Produto ou Serviço"}</h3>
+          <form id="full-product-form" class="mt-4 space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-muted-foreground">Jogo *</label>
+                <select id="ep-game" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                  ${games.map((g) => `<option value="${PS.escapeHtml(g.id)}" ${p.gameId === g.id ? "selected" : ""}>${PS.escapeHtml(g.name)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Categoria *</label>
+                <select id="ep-cat" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                  <option value="currency" ${p.categoryId === "currency" ? "selected" : ""}>Currency (Moedas)</option>
+                  <option value="services" ${p.categoryId === "services" ? "selected" : ""}>Services (Leveling / Boost)</option>
+                  <option value="items" ${p.categoryId === "items" ? "selected" : ""}>Itens & Builds</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-muted-foreground">Nome do Produto / Serviço *</label>
+                <input id="ep-name" type="text" required maxlength="100" value="${PS.escapeHtml(p.name)}" placeholder="Ex: Divine Orb / Boss Carry" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Unidade / Pacote *</label>
+                <input id="ep-unit" type="text" required maxlength="60" value="${PS.escapeHtml(p.unitLabel)}" placeholder="Ex: 1x Divine Orb" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-muted-foreground">Descrição Curta</label>
+              <input id="ep-sub" type="text" maxlength="220" value="${PS.escapeHtml(p.subtitle)}" placeholder="Detalhes que aparecem abaixo do título" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <label class="block font-bold text-muted-foreground">Preço (R$)</label>
+                <input id="ep-price" type="number" step="0.01" min="0" value="${Number(p.pricePerUnit || 0).toFixed(2)}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Qtd Estoque</label>
+                <input id="ep-stockqty" type="number" min="0" value="${p.stockQty ?? 999}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Qtd Mínima</label>
+                <input id="ep-minqty" type="number" min="1" value="${p.minQty || 1}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Etiqueta (Badge)</label>
+                <input id="ep-badge" type="text" maxlength="30" value="${PS.escapeHtml(p.badge || "")}" placeholder="Mais Vendido" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-muted-foreground">Status de Estoque</label>
+                <input id="ep-stockstatus" type="text" maxlength="80" value="${PS.escapeHtml(p.stockStatus)}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Ícone Oficial</label>
+                <select id="ep-icon" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                  ${PS.AVAILABLE_ICONS.map((ic) => `<option value="${ic.file}" ${p.iconFile === ic.file ? "selected" : ""}>${ic.label}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-muted-foreground">Botões de Qtd Rápida (separados por vírgula)</label>
+                <input id="ep-presets" type="text" value="${(p.quickPresets || [1, 5, 10]).join(", ")}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Cor de Destaque</label>
+                <select id="ep-color" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white">
+                  <option value="amber" ${p.rarityColor === "amber" ? "selected" : ""}>Dourado (Amber)</option>
+                  <option value="orange" ${p.rarityColor === "orange" ? "selected" : ""}>Laranja Phoenix</option>
+                  <option value="purple" ${p.rarityColor === "purple" ? "selected" : ""}>Roxo (Chaos)</option>
+                  <option value="red" ${p.rarityColor === "red" ? "selected" : ""}>Vermelho (Vaal)</option>
+                  <option value="cyan" ${p.rarityColor === "cyan" ? "selected" : ""}>Ciano (Mirror)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-muted-foreground">Destaques do Card (1 por linha)</label>
+              <textarea id="ep-highlights" rows="2" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white">${PS.escapeHtml((p.highlights || []).join("\n"))}</textarea>
+            </div>
+
+            <button type="submit" class="glow-btn w-full rounded-xl bg-primary py-3 text-sm font-black text-primary-foreground">
+              ${existing ? "Salvar Alterações" : "Cadastrar na Loja"}
+            </button>
+          </form>
+        `);
+
+        document.getElementById("full-product-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const presets = document
+            .getElementById("ep-presets")
+            .value.split(",")
+            .map((x) => parseInt(x.trim(), 10))
+            .filter((n) => !isNaN(n) && n > 0);
+          const highlights = document
+            .getElementById("ep-highlights")
+            .value.split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean);
+
+          PS.saveProduct({
+            ...p,
+            id: existing ? existing.id : "",
+            gameId: document.getElementById("ep-game").value,
+            categoryId: document.getElementById("ep-cat").value,
+            name: document.getElementById("ep-name").value,
+            unitLabel: document.getElementById("ep-unit").value,
+            subtitle: document.getElementById("ep-sub").value,
+            pricePerUnit: document.getElementById("ep-price").value,
+            stockQty: document.getElementById("ep-stockqty").value,
+            minQty: document.getElementById("ep-minqty").value,
+            badge: document.getElementById("ep-badge").value || null,
+            stockStatus: document.getElementById("ep-stockstatus").value,
+            iconFile: document.getElementById("ep-icon").value,
+            rarityColor: document.getElementById("ep-color").value,
+            quickPresets: presets.length > 0 ? presets : [1, 5, 10],
+            highlights,
+          });
+          closeModal();
+          showToast("Produto salvo com sucesso!");
+          renderActiveTab();
+        });
+      }
+
+      // ======================================================================
+      // ABA 3: JOGOS & LIGAS (ADICIONAR / EDITAR / ATIVAR / EXCLUIR)
+      // ======================================================================
+      function renderGamesTab(container) {
+        const games = PS.getMergedStoreData().games || [];
+
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-black text-white">Jogos & Ligas / Servidores</h2>
+              <p class="text-xs text-muted-foreground">
+                Ative jogos que estavam "Em Breve" (como Diablo IV e Last Epoch) ou cadastre novos jogos com suas ligas.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btn-new-game"
+              class="glow-btn inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-extrabold text-primary-foreground"
+            >
+              <i data-lucide="plus" class="h-4 w-4"></i> + Adicionar Novo Jogo
+            </button>
+          </div>
+
+          <div class="mt-6 grid gap-5 md:grid-cols-2">
+            ${games
+              .map((g) => {
+                const isAtivo = g.status === "ativo";
+                return `
+                  <div class="rounded-2xl border ${isAtivo ? "border-primary/40" : "border-border"} bg-card/90 p-5 backdrop-blur">
+                    <div class="flex items-start justify-between gap-3">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <h3 class="text-lg font-black text-white">${PS.escapeHtml(g.name)}</h3>
+                          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                            isAtivo ? "bg-emerald-500/20 text-emerald-300" : "bg-muted text-muted-foreground"
+                          }">
+                            ${isAtivo ? "Ativo na Loja" : "Em Breve"}
+                          </span>
+                        </div>
+                        <p class="mt-1 text-xs text-muted-foreground">${PS.escapeHtml(g.description)}</p>
+                      </div>
+                      <span class="rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-extrabold text-primary">${PS.escapeHtml(g.tag || "")}</span>
+                    </div>
+
+                    <div class="mt-4 border-t border-border/60 pt-3">
+                      <span class="text-[11px] font-bold uppercase text-muted-foreground">Ligas / Servidores:</span>
+                      <div class="mt-1.5 flex flex-wrap gap-1.5">
+                        ${(g.leagues || [])
+                          .map((l) => `<span class="rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] text-white">${PS.escapeHtml(l.name)}</span>`)
+                          .join("")}
+                      </div>
+                    </div>
+
+                    <div class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3 text-xs">
+                      <button type="button" data-gm-toggle="${PS.escapeHtml(g.id)}" class="rounded-lg border border-border bg-background px-3 py-1.5 font-bold text-white hover:border-primary">
+                        ${isAtivo ? "Colocar em Breve" : "Ativar na Loja"}
+                      </button>
+                      <button type="button" data-gm-edit="${PS.escapeHtml(g.id)}" class="rounded-lg bg-primary px-3 py-1.5 font-bold text-primary-foreground">
+                        Editar Jogo & Ligas
+                      </button>
+                      <button type="button" data-gm-del="${PS.escapeHtml(g.id)}" data-gm-name="${PS.escapeHtml(g.name)}" class="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 font-bold text-red-400 hover:bg-red-500 hover:text-white">
+                        Excluir
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+
+        document.getElementById("btn-new-game").addEventListener("click", () => openGameModal(null));
+
+        container.querySelectorAll("[data-gm-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-gm-toggle");
+            const g = games.find((x) => x.id === id);
+            if (!g) return;
+            const nextStatus = g.status === "ativo" ? "em_breve" : "ativo";
+            PS.saveGame({
+              ...g,
+              status: nextStatus,
+              tag: nextStatus === "ativo" ? "ATIVO" : "EM BREVE",
+            });
+            showToast(`Jogo "${g.name}" atualizado!`);
+            renderActiveTab();
+          });
+        });
+
+        container.querySelectorAll("[data-gm-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => openGameModal(btn.getAttribute("data-gm-edit")));
+        });
+
+        container.querySelectorAll("[data-gm-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-gm-del");
+            const name = btn.getAttribute("data-gm-name");
+            if (!confirm(`Excluir o jogo "${name}" da loja?`)) return;
+            PS.deleteGame(id);
+            showToast(`Jogo "${name}" excluído.`);
+            renderActiveTab();
+          });
+        });
+      }
+
+      function openGameModal(gameId) {
+        const games = PS.getMergedStoreData().games || [];
+        const existing = gameId ? games.find((g) => g.id === gameId) : null;
+        const g = existing || {
+          id: "",
+          name: "",
+          shortName: "",
+          tag: "NOVO",
+          status: "ativo",
+          description: "",
+          leagues: [{ id: "main-softcore", name: "Servidor Principal — Softcore", badge: "Principal" }],
+        };
+
+        openModal(`
+          <h3 class="text-lg font-black text-white">${existing ? "✏️ Editar Jogo & Ligas" : "➕ Adicionar Novo Jogo"}</h3>
+          <form id="full-game-form" class="mt-4 space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-muted-foreground">Nome Completo do Jogo *</label>
+                <input id="eg-name" type="text" required maxlength="80" value="${PS.escapeHtml(g.name)}" placeholder="Ex: Diablo IV" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Nome Curto *</label>
+                <input id="eg-short" type="text" required maxlength="40" value="${PS.escapeHtml(g.shortName)}" placeholder="Ex: D4" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-muted-foreground">Status na Loja</label>
+                <select id="eg-status" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                  <option value="ativo" ${g.status === "ativo" ? "selected" : ""}>Ativo (Visível para Compra)</option>
+                  <option value="em_breve" ${g.status === "em_breve" ? "selected" : ""}>Em Breve (Sob Consulta)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-muted-foreground">Etiqueta (Tag)</label>
+                <input id="eg-tag" type="text" maxlength="30" value="${PS.escapeHtml(g.tag)}" placeholder="EM ALTA / NOVO" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-muted-foreground">Descrição</label>
+              <input id="eg-desc" type="text" maxlength="260" value="${PS.escapeHtml(g.description)}" placeholder="Gold, Itens, Boost e Leveling..." class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-muted-foreground">Ligas / Servidores (1 por linha)</label>
+              <textarea id="eg-leagues" rows="3" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white">${PS.escapeHtml((g.leagues || []).map((l) => l.name).join("\n"))}</textarea>
+            </div>
+
+            <button type="submit" class="glow-btn w-full rounded-xl bg-primary py-3 text-sm font-black text-primary-foreground">
+              ${existing ? "Salvar Alterações do Jogo" : "Cadastrar Jogo na Loja"}
+            </button>
+          </form>
+        `);
+
+        document.getElementById("full-game-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const leagues = document
+            .getElementById("eg-leagues")
+            .value.split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .map((name, idx) => ({
+              id: `${existing ? existing.id : "l"}-${idx + 1}`,
+              name,
+              badge: idx === 0 ? "Principal" : "Servidor",
+            }));
+
+          PS.saveGame({
+            id: existing ? existing.id : document.getElementById("eg-name").value,
+            name: document.getElementById("eg-name").value,
+            shortName: document.getElementById("eg-short").value,
+            status: document.getElementById("eg-status").value,
+            tag: document.getElementById("eg-tag").value,
+            description: document.getElementById("eg-desc").value,
+            leagues,
+          });
+          closeModal();
+          showToast("Jogo salvo com sucesso!");
+          renderActiveTab();
+        });
+      }
+
+      // ======================================================================
+      // ABA 4: CONFIGURAÇÕES DA LOJA & SUPABASE
+      // ======================================================================
+      function renderSettingsTab(container) {
+        const s = PS.getSettings();
+
+        container.innerHTML = `
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div class="rounded-2xl border border-border bg-card/90 p-6 backdrop-blur">
+              <h3 class="text-lg font-black text-white">⚙️ Configurações Gerais da Loja</h3>
+              <p class="mt-1 text-xs text-muted-foreground">Altere o WhatsApp de recebimento dos pedidos, link do Discord e desconto PIX.</p>
+              <form id="adm-settings-form" class="mt-4 space-y-3 text-xs">
+                <div>
+                  <label class="block font-bold text-muted-foreground">Número do WhatsApp (somente números c/ DDI 55)</label>
+                  <input id="cfg-whats" type="text" maxlength="25" value="${PS.escapeHtml(s.whatsappNumber)}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                </div>
+                <div>
+                  <label class="block font-bold text-muted-foreground">Link do Discord Oficial</label>
+                  <input id="cfg-discord" type="url" maxlength="200" value="${PS.escapeHtml(s.discordUrl)}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold text-muted-foreground">Desconto PIX (%)</label>
+                    <input id="cfg-pix" type="number" min="0" max="50" value="${s.pixDiscountPercent ?? 5}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-muted-foreground">Prazo Médio Entrega</label>
+                    <input id="cfg-time" type="text" maxlength="60" value="${PS.escapeHtml(s.averageDeliveryTime || "5 a 15 minutos")}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                  </div>
+                </div>
+                <button type="submit" class="glow-btn w-full rounded-xl bg-primary py-3 text-sm font-black text-primary-foreground">
+                  Salvar Configurações
+                </button>
+              </form>
+
+              <div class="mt-6 border-t border-border pt-4">
+                <button type="button" id="btn-reset-catalog" class="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-bold text-red-400 hover:bg-red-500 hover:text-white">
+                  Restaurar Catálogo Padrão de Fábrica
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-emerald-500/40 bg-card/90 p-6 backdrop-blur">
+              <h3 class="text-lg font-black text-white">☁️ Sincronização na Nuvem (Supabase)</h3>
+              <p class="mt-1 text-xs text-muted-foreground">
+                Para que as alterações feitas aqui apareçam para clientes em outros celulares/PCs e os pedidos cheguem aqui de qualquer aparelho, execute o arquivo <code>supabase-admin-update.sql</code> no seu projeto Supabase (<strong>phoenix-currency-store</strong>).
+              </p>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <a
+                  href="https://supabase.com/dashboard/project/vzwuhkjspssqbstblloa/sql/new"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="glow-btn inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-black text-black hover:bg-emerald-400"
+                >
+                  <i data-lucide="external-link" class="h-4 w-4"></i> Abrir SQL Editor do Supabase
+                </a>
+                <a
+                  href="./supabase-admin-update.sql"
+                  target="_blank"
+                  class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-white hover:border-primary"
+                >
+                  Ver Arquivo SQL
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("adm-settings-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          PS.saveSettings({
+            whatsappNumber: document.getElementById("cfg-whats").value,
+            discordUrl: document.getElementById("cfg-discord").value,
+            pixDiscountPercent: document.getElementById("cfg-pix").value,
+            averageDeliveryTime: document.getElementById("cfg-time").value,
+          });
+          showToast("Configurações da loja atualizadas!");
+        });
+
+        document.getElementById("btn-reset-catalog").addEventListener("click", () => {
+          if (!confirm("Restaurar todos os jogos e produtos para o padrão original?")) return;
+          PS.resetCatalogToDefault();
+          showToast("Catálogo restaurado!");
+          renderActiveTab();
+        });
+      }
+
+      PS.onSync((ev) => {
+        if (ev.type === "ORDER_RECORDED" || ev.type === "ORDER_UPDATED" || ev.type === "STORAGE_SYNC") {
+          if (admState.activeTab === "sales") renderActiveTab();
+        }
+      });
+
+      checkAuthView();
+    </script>
+  </body>
+</html>

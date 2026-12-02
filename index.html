@@ -604,8 +604,10 @@
       <span id="toast-message">Adicionado ao carrinho!</span>
     </div>
 
-    <!-- Carrega o arquivo externo de configuração (se existir na pasta) -->
+    <!-- Carrega o arquivo externo de configuração e o módulo de sincronização com o Painel Admin -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./catalog-config.js"></script>
+    <script src="./store-sync.js"></script>
 
     <!-- Lógica da Loja (Modular para adicionar mais Jogos, Currency, Itens e Services) -->
     <script>
@@ -1677,7 +1679,7 @@
       }
 
       // Gera texto formatado do pedido para WhatsApp / Discord
-      function buildOrderMessage() {
+      function buildOrderMessage(orderCode = "") {
         const ign = document.getElementById("checkout-ign").value.trim() || "Informarei no chat";
         const payment = document.getElementById("checkout-payment").value;
         const isPix = payment.includes("PIX");
@@ -1700,6 +1702,7 @@
 
         return [
           `🔥 *NOVO PEDIDO — PHOENIXSTORE (CURRENCY & SERVICES)*`,
+          ...(orderCode ? [`🧾 *Código do Pedido:* #${orderCode}`] : []),
           ``,
           ` *Itens do Pedido:*`,
           ...lines,
@@ -1739,7 +1742,18 @@
           showToast("Adicione pelo menos 1 item ao carrinho primeiro!");
           return;
         }
-        const msg = buildOrderMessage();
+        const ign = document.getElementById("checkout-ign").value.trim();
+        const payment = document.getElementById("checkout-payment").value;
+        const recorded = window.PhoenixSync
+          ? window.PhoenixSync.recordOrderFromCart({
+              cart: state.cart,
+              ign,
+              payment,
+              channel: "WhatsApp",
+              settings: STORE.settings,
+            })
+          : null;
+        const msg = buildOrderMessage(recorded ? recorded.orderCode : "");
         const url = `https://wa.me/${STORE.settings.whatsappNumber}?text=${encodeURIComponent(msg)}`;
         window.open(url, "_blank", "noopener,noreferrer");
       });
@@ -1750,7 +1764,18 @@
           showToast("Adicione pelo menos 1 item ao carrinho primeiro!");
           return;
         }
-        const msg = buildOrderMessage();
+        const ign = document.getElementById("checkout-ign").value.trim();
+        const payment = document.getElementById("checkout-payment").value;
+        const recorded = window.PhoenixSync
+          ? window.PhoenixSync.recordOrderFromCart({
+              cart: state.cart,
+              ign,
+              payment,
+              channel: "Discord",
+              settings: STORE.settings,
+            })
+          : null;
+        const msg = buildOrderMessage(recorded ? recorded.orderCode : "");
         if (navigator.clipboard) {
           navigator.clipboard.writeText(msg).catch(() => {});
         }
@@ -1817,7 +1842,10 @@
       window.renderAll = renderAll;
       window.showToast = showToast;
 
-      // Inicialização
+      // Inicialização com hidratação do Painel Admin (sem exibir nada na loja pública)
+      if (window.PhoenixSync) {
+        window.PhoenixSync.hydrateStore(STORE, renderAll);
+      }
       renderAll();
 
       const io = new IntersectionObserver(
