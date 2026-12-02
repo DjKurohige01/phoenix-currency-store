@@ -100,3 +100,36 @@ values
     4
   )
 on conflict (id) do nothing;
+
+-- 5. Atualiza regra de novos usuários para reconhecer os e-mails de Administrador
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  assigned_role text := 'client';
+begin
+  if lower(coalesce(new.email, '')) in ('dennerinfo@gmail.com', 'rafa.ubberalles1@gmail.com') then
+    assigned_role := 'admin';
+  end if;
+
+  insert into public.profiles (id, email, full_name, ign_default, whatsapp, role)
+  values (
+    new.id,
+    left(coalesce(new.email, ''), 100),
+    left(coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1), 'Administrador'), 60),
+    left(coalesce(new.raw_user_meta_data->>'ign_default', ''), 60),
+    left(coalesce(new.raw_user_meta_data->>'whatsapp', ''), 30),
+    assigned_role
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+update public.profiles
+set role = 'admin'
+where lower(email) in ('dennerinfo@gmail.com', 'rafa.ubberalles1@gmail.com');
+

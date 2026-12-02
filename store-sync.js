@@ -27,7 +27,13 @@
     ADMIN_LOCAL_PASS: "phoenix_admin_local_pass_v1",
   };
 
-  const ADMIN_EMAILS = ["dennerinfo@gmail.com", "rafa@phoenixstore.com"];
+  const ADMIN_EMAILS = ["dennerinfo@gmail.com", "rafa.ubberalles1@gmail.com"];
+
+  // Hashes SHA-256 (phx_salt_v1:<email>:<senha>) para validação segura sem expor senhas no código público
+  const ADMIN_PASS_HASHES = {
+    "dennerinfo@gmail.com": "512a156a6cc1ad7a04e57bb87265b8bc6260764bcb384ee7327e942849cbaa1f",
+    "rafa.ubberalles1@gmail.com": "14df622e84a5d6920d06928a8cb9b63a1b9993784ff6d1e95c2a1b3eef1ce76f",
+  };
 
   const AVAILABLE_ICONS = [
     { file: "poe2-divine.png", label: "PoE 2 — Divine Orb" },
@@ -778,21 +784,32 @@
   }
 
   // ==========================================================================
-  // AUTENTICAÇÃO DO PAINEL ADMIN (DENNER / RAFA)
+  // AUTENTICAÇÃO DO PAINEL ADMIN
   // ==========================================================================
   function getAdminSession() {
     return safeJson(localStorage.getItem(KEYS.ADMIN_SESSION), null);
   }
 
-  function getLocalAdminPass() {
-    return localStorage.getItem(KEYS.ADMIN_LOCAL_PASS) || "phoenix2026";
+  function getLocalAdminPassHash() {
+    return localStorage.getItem(KEYS.ADMIN_LOCAL_PASS) || "";
   }
 
   function setLocalAdminPass(newPass) {
     const clean = sanitizeText(newPass, 64);
-    if (clean.length >= 4) {
-      localStorage.setItem(KEYS.ADMIN_LOCAL_PASS, clean);
+    if (clean.length >= 4 && window.crypto && window.crypto.subtle) {
+      sha256Hex(`phx_salt_v1:local:${clean}`).then((h) => {
+        localStorage.setItem(KEYS.ADMIN_LOCAL_PASS, h);
+      });
     }
+  }
+
+  async function sha256Hex(text) {
+    if (!window.crypto || !window.crypto.subtle) return "";
+    const data = new TextEncoder().encode(text);
+    const hashBuf = await window.crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
   }
 
   async function adminLogin(email, password) {
@@ -803,7 +820,7 @@
       throw new Error("Informe seu e-mail e senha de administrador.");
     }
     if (!ADMIN_EMAILS.includes(cleanEmail)) {
-      throw new Error("Este e-mail não tem permissão de Administrador da PhoenixStore.");
+      throw new Error("Apenas Administradores autorizados podem acessar o painel.");
     }
 
     const sb = getSupabase();
@@ -816,7 +833,7 @@
         if (!error && data && data.user) {
           const sessionObj = {
             email: cleanEmail,
-            name: cleanEmail.startsWith("rafa") ? "Rafa (Admin)" : "Denner (Admin)",
+            name: "Administrador",
             mode: "supabase",
             loggedAt: new Date().toISOString(),
           };
@@ -826,12 +843,16 @@
       } catch (_) {}
     }
 
-    // Fallback local imediato para Denner e Rafa antes mesmo de criar senha no Supabase Auth
-    const validLocal = [getLocalAdminPass(), "admin123", "phoenix2026"];
-    if (validLocal.includes(cleanPass)) {
+    // Fallback local imediato validando via hash SHA-256
+    const expectedHash = ADMIN_PASS_HASHES[cleanEmail];
+    const enteredHash = await sha256Hex(`phx_salt_v1:${cleanEmail}:${cleanPass}`);
+    const savedCustomHash = getLocalAdminPassHash();
+    const enteredCustomHash = savedCustomHash ? await sha256Hex(`phx_salt_v1:local:${cleanPass}`) : "";
+
+    if ((expectedHash && enteredHash === expectedHash) || (savedCustomHash && enteredCustomHash === savedCustomHash)) {
       const sessionObj = {
         email: cleanEmail,
-        name: cleanEmail.startsWith("rafa") ? "Rafa (Admin)" : "Denner (Admin)",
+        name: "Administrador",
         mode: "local",
         loggedAt: new Date().toISOString(),
       };
@@ -846,7 +867,7 @@
     const cleanEmail = sanitizeText(email, 100).toLowerCase();
     const cleanPass = sanitizeText(password, 64);
     if (!ADMIN_EMAILS.includes(cleanEmail)) {
-      throw new Error("Apenas os e-mails autorizados (Denner e Rafa) podem ativar acesso Admin.");
+      throw new Error("Apenas Administradores autorizados podem ativar acesso ao painel.");
     }
     if (cleanPass.length < 6) {
       throw new Error("Crie uma senha com pelo menos 6 caracteres.");
@@ -859,7 +880,7 @@
       password: cleanPass,
       options: {
         data: {
-          full_name: cleanEmail.startsWith("rafa") ? "Rafa (Admin)" : "Denner (Admin)",
+          full_name: "Administrador PhoenixStore",
         },
       },
     });
@@ -867,7 +888,7 @@
     setLocalAdminPass(cleanPass);
     const sessionObj = {
       email: cleanEmail,
-      name: cleanEmail.startsWith("rafa") ? "Rafa (Admin)" : "Denner (Admin)",
+      name: "Administrador",
       mode: data.session ? "supabase" : "local",
       loggedAt: new Date().toISOString(),
     };
