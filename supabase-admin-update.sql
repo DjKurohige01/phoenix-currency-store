@@ -133,3 +133,23 @@ update public.profiles
 set role = 'admin'
 where lower(email) in ('dennerinfo@gmail.com', 'rafa.ubberalles1@gmail.com');
 
+-- 6. Configurações dinâmicas da loja (Pop-up de Desconto, Cupons e Settings)
+create table if not exists public.store_config (
+  key text primary key check (char_length(key) <= 60),
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.store_config enable row level security;
+
+drop policy if exists "store_config_public_select" on public.store_config;
+create policy "store_config_public_select"
+  on public.store_config for select
+  using (true);
+
+drop policy if exists "store_config_admin_all" on public.store_config;
+create policy "store_config_admin_all"
+  on public.store_config for all
+  using (public.get_my_role() = 'admin')
+  with check (public.get_my_role() = 'admin');
+

@@ -188,6 +188,9 @@
             <button type="button" data-adm-tab="games" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
               🎮 Jogos & Ligas
             </button>
+            <button type="button" data-adm-tab="promos" data-admin-only="true" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
+              🎁 Pop-up & Cupons
+            </button>
             <button type="button" data-adm-tab="users" data-admin-only="true" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
               👥 Equipe & Usuários
             </button>
@@ -371,7 +374,7 @@
       function renderActiveTab() {
         const session = PS.getAdminSession();
         const isAdmin = session && session.role === "admin";
-        if (!isAdmin && (admState.activeTab === "users" || admState.activeTab === "settings")) {
+        if (!isAdmin && (admState.activeTab === "promos" || admState.activeTab === "users" || admState.activeTab === "settings")) {
           admState.activeTab = "sales";
         }
 
@@ -389,6 +392,7 @@
         if (admState.activeTab === "sales") renderSalesReportTab(container);
         else if (admState.activeTab === "products") renderProductsTab(container);
         else if (admState.activeTab === "games") renderGamesTab(container);
+        else if (admState.activeTab === "promos" && isAdmin) renderPromosTab(container);
         else if (admState.activeTab === "users" && isAdmin) renderUsersTab(container);
         else if (admState.activeTab === "settings" && isAdmin) renderSettingsTab(container);
 
@@ -600,7 +604,14 @@
                                 <p class="text-white">${PS.escapeHtml(itemsList)}</p>
                                 ${o.notes ? `<p class="text-[11px] text-amber-300">${PS.escapeHtml(o.notes)}</p>` : ""}
                               </td>
-                              <td class="px-4 py-3.5 text-muted-foreground">${PS.escapeHtml(o.paymentMethod)}</td>
+                              <td class="px-4 py-3.5 text-muted-foreground">
+                                <p>${PS.escapeHtml(o.paymentMethod)}</p>
+                                ${
+                                  o.couponCode
+                                    ? `<span class="mt-1 inline-block rounded-md border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300">🎟️ ${PS.escapeHtml(o.couponCode)}</span>`
+                                    : ""
+                                }
+                              </td>
                               <td class="px-4 py-3.5 font-black text-white">
                                 ${o.total > 0 ? formatBRL(o.total) : "Sob Consulta"}
                               </td>
@@ -1289,6 +1300,350 @@
           closeModal();
           showToast("Jogo salvo com sucesso!");
           renderActiveTab();
+        });
+      }
+
+      // ======================================================================
+      // ABA 3.5 (EXCLUSIVA ADMIN): POP-UP DE DESCONTO & CUPONS
+      // ======================================================================
+      function renderPromosTab(container) {
+        const popup = PS.getPromoPopup();
+        const coupons = PS.getCoupons();
+        let currentImageData = popup.imageData || "";
+
+        container.innerHTML = `
+          <div>
+            <h2 class="text-2xl font-black text-white">Pop-up de Desconto & Cupons</h2>
+            <p class="mt-1 text-xs text-muted-foreground">
+              Envie a imagem promocional que aparece ao abrir a loja e gerencie códigos de desconto exclusivos.
+            </p>
+          </div>
+
+          <div class="mt-6 grid gap-6 lg:grid-cols-2">
+            <!-- Coluna 1: Gerenciador de Pop-up -->
+            <div class="rounded-2xl border border-border bg-card/90 p-6 backdrop-blur">
+              <h3 class="text-lg font-black text-white">🎁 Pop-up de Desconto na Loja</h3>
+              <p class="mt-1 text-xs text-muted-foreground">
+                Envie uma imagem do seu PC ou cole um link HTTPS. Se vincular um cupom, o cliente pode aplicá-lo com 1 clique.
+              </p>
+
+              <form id="adm-popup-form" class="mt-4 space-y-3 text-xs">
+                <label class="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-background/80 px-4 py-3">
+                  <span class="font-bold text-white">Ativar Pop-up ao abrir a loja</span>
+                  <input id="pop-enabled" type="checkbox" ${popup.enabled ? "checked" : ""} class="h-4 w-4 accent-orange-500" />
+                </label>
+
+                <div class="rounded-xl border border-dashed border-border bg-background/60 p-4">
+                  <label class="block font-bold text-muted-foreground">Imagem do Pop-up (PNG / JPG / WEBP)</label>
+                  <input id="pop-image-file" type="file" accept="image/*" class="mt-2 block w-full text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-orange-600" />
+                  <p id="pop-image-info" class="mt-1.5 text-[11px] text-muted-foreground">
+                    ${currentImageData ? (currentImageData.startsWith("data:") ? `Imagem carregada (${Math.round(currentImageData.length / 1024)} KB)` : "Imagem configurada via URL") : "Nenhuma imagem selecionada."}
+                  </p>
+
+                  <div class="mt-3">
+                    <label class="block font-bold text-muted-foreground">Ou cole o link HTTPS da imagem</label>
+                    <input
+                      id="pop-image-url"
+                      type="url"
+                      maxlength="500"
+                      value="${currentImageData.startsWith("https://") ? PS.escapeHtml(currentImageData) : ""}"
+                      placeholder="https://..."
+                      class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white"
+                    />
+                  </div>
+
+                  <div id="pop-preview-wrap" class="mt-3 ${currentImageData ? "" : "hidden"}">
+                    <div class="relative overflow-hidden rounded-xl border border-border bg-black/40 p-2">
+                      <img id="pop-preview-img" src="${PS.escapeHtml(currentImageData)}" alt="Preview Pop-up" class="mx-auto max-h-52 w-auto rounded-lg object-contain" />
+                    </div>
+                    <button type="button" id="pop-remove-img" class="mt-2 text-[11px] font-bold text-red-400 hover:underline">
+                      Remover imagem
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-muted-foreground">Título (opcional)</label>
+                  <input id="pop-title" type="text" maxlength="100" value="${PS.escapeHtml(popup.title)}" placeholder="Ex: Cupom Especial de Início de Liga!" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-muted-foreground">Texto / Descrição (opcional)</label>
+                  <textarea id="pop-subtitle" rows="2" maxlength="240" placeholder="Ex: Use o cupom abaixo e garanta desconto exclusivo no seu pedido." class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white">${PS.escapeHtml(popup.subtitle)}</textarea>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label class="block font-bold text-muted-foreground">Vincular Cupom (opcional)</label>
+                    <select id="pop-coupon" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                      <option value="">Nenhum cupom</option>
+                      ${coupons
+                        .map(
+                          (c) =>
+                            `<option value="${PS.escapeHtml(c.code)}" ${popup.couponCode === c.code ? "selected" : ""}>${PS.escapeHtml(c.code)} (${c.type === "fixed" ? formatBRL(c.value) : c.value + "%"} OFF)</option>`
+                        )
+                        .join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-muted-foreground">Texto do Botão (opcional)</label>
+                    <input id="pop-cta-text" type="text" maxlength="60" value="${PS.escapeHtml(popup.ctaText)}" placeholder="Ex: Aplicar Cupom Agora" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-muted-foreground">Frequência de Exibição</label>
+                  <select id="pop-frequency" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                    <option value="once_per_session" ${popup.frequency !== "always" ? "selected" : ""}>1x por sessão (recomendado)</option>
+                    <option value="always" ${popup.frequency === "always" ? "selected" : ""}>Sempre que abrir ou recarregar a loja</option>
+                  </select>
+                </div>
+
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button type="submit" class="glow-btn flex-1 rounded-xl bg-primary px-4 py-3 text-sm font-black text-primary-foreground">
+                    Salvar Pop-up
+                  </button>
+                  <button type="button" id="pop-preview-modal-btn" class="rounded-xl border border-border bg-background px-4 py-3 text-xs font-bold text-white hover:border-primary">
+                    👁️ Pré-visualizar
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Coluna 2: Gerenciador de Cupons -->
+            <div class="rounded-2xl border border-border bg-card/90 p-6 backdrop-blur">
+              <h3 class="text-lg font-black text-white">🎟️ Códigos de Desconto (Cupons)</h3>
+              <div class="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-200">
+                <strong>Regra ativa:</strong> Quando o cliente aplicar um código de desconto no pedido, o desconto automático do PIX (e outros descontos) é <strong>desconsiderado</strong> — vale apenas o desconto do cupom.
+              </div>
+
+              <form id="adm-coupon-form" class="mt-4 space-y-3 text-xs">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label class="block font-bold text-muted-foreground">Código *</label>
+                    <input id="cpn-code" type="text" required minlength="2" maxlength="24" placeholder="EX: PHOENIX10" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 font-bold uppercase text-white" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-muted-foreground">Tipo *</label>
+                    <select id="cpn-type" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                      <option value="percent">% (Porcentagem)</option>
+                      <option value="fixed">R$ (Valor Fixo)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-muted-foreground">Valor *</label>
+                    <input id="cpn-value" type="number" step="0.01" min="0.01" required placeholder="10" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label class="block font-bold text-muted-foreground">Pedido Mínimo R$ (0 = sem mínimo)</label>
+                    <input id="cpn-min" type="number" step="0.01" min="0" value="0" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-muted-foreground">Observação Interna (opcional)</label>
+                    <input id="cpn-desc" type="text" maxlength="120" placeholder="Ex: Live Twitch / Parceiro" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                  </div>
+                </div>
+
+                <button type="submit" class="glow-btn w-full rounded-xl bg-primary py-3 text-sm font-black text-primary-foreground">
+                  + Criar / Atualizar Cupom
+                </button>
+              </form>
+
+              <div class="mt-5 overflow-x-auto rounded-xl border border-border bg-background/60">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-border text-[11px] font-extrabold uppercase text-muted-foreground">
+                    <tr>
+                      <th class="px-3.5 py-2.5">Código</th>
+                      <th class="px-3.5 py-2.5">Desconto</th>
+                      <th class="px-3.5 py-2.5">Status</th>
+                      <th class="px-3.5 py-2.5 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border/60">
+                    ${
+                      coupons.length === 0
+                        ? `<tr><td colspan="4" class="px-3.5 py-6 text-center text-muted-foreground">Nenhum cupom cadastrado ainda.</td></tr>`
+                        : coupons
+                            .map((c) => {
+                              const discLabel = c.type === "fixed" ? `${formatBRL(c.value)} OFF` : `${c.value}% OFF`;
+                              return `
+                                <tr class="hover:bg-card/60">
+                                  <td class="px-3.5 py-3">
+                                    <span class="font-black tracking-wider text-white">${PS.escapeHtml(c.code)}</span>
+                                    ${c.description ? `<p class="text-[10px] text-muted-foreground">${PS.escapeHtml(c.description)}</p>` : ""}
+                                    ${c.minOrder > 0 ? `<p class="text-[10px] text-amber-300">Mín: ${formatBRL(c.minOrder)}</p>` : ""}
+                                  </td>
+                                  <td class="px-3.5 py-3 font-extrabold text-primary">${discLabel}</td>
+                                  <td class="px-3.5 py-3">
+                                    <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                                      c.active ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-700/60 text-zinc-400"
+                                    }">
+                                      ${c.active ? "Ativo" : "Pausado"}
+                                    </span>
+                                  </td>
+                                  <td class="px-3.5 py-3 text-right">
+                                    <div class="inline-flex items-center gap-1">
+                                      <button type="button" data-cpn-toggle="${PS.escapeHtml(c.code)}" class="rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-bold text-white hover:border-primary">
+                                        ${c.active ? "Pausar" : "Ativar"}
+                                      </button>
+                                      <button type="button" data-cpn-del="${PS.escapeHtml(c.code)}" class="rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] text-red-400 hover:bg-red-500 hover:text-white">
+                                        🗑️
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              `;
+                            })
+                            .join("")
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const previewWrap = document.getElementById("pop-preview-wrap");
+        const previewImg = document.getElementById("pop-preview-img");
+        const infoEl = document.getElementById("pop-image-info");
+        const urlInput = document.getElementById("pop-image-url");
+        const fileInput = document.getElementById("pop-image-file");
+
+        function setPreview(src, label) {
+          currentImageData = src || "";
+          if (currentImageData) {
+            previewImg.src = currentImageData;
+            previewWrap.classList.remove("hidden");
+            infoEl.textContent = label || "Imagem pronta para salvar.";
+          } else {
+            previewImg.removeAttribute("src");
+            previewWrap.classList.add("hidden");
+            infoEl.textContent = "Nenhuma imagem selecionada.";
+          }
+        }
+
+        fileInput.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const maxSide = 960;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxSide || h > maxSide) {
+                if (w >= h) {
+                  h = Math.round((h * maxSide) / w);
+                  w = maxSide;
+                } else {
+                  w = Math.round((w * maxSide) / h);
+                  h = maxSide;
+                }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, w, h);
+              const compressed = canvas.toDataURL("image/jpeg", 0.84);
+              urlInput.value = "";
+              setPreview(compressed, `Imagem otimizada (${w}×${h}px • ${Math.round(compressed.length / 1024)} KB)`);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        urlInput.addEventListener("input", () => {
+          const v = urlInput.value.trim();
+          if (v.startsWith("https://")) {
+            setPreview(v, "Imagem configurada via URL HTTPS.");
+          } else if (!v) {
+            if (!currentImageData.startsWith("data:")) setPreview("", "");
+          }
+        });
+
+        document.getElementById("pop-remove-img").addEventListener("click", () => {
+          fileInput.value = "";
+          urlInput.value = "";
+          setPreview("", "");
+        });
+
+        document.getElementById("pop-preview-modal-btn").addEventListener("click", () => {
+          const t = document.getElementById("pop-title").value.trim();
+          const sub = document.getElementById("pop-subtitle").value.trim();
+          const cpn = document.getElementById("pop-coupon").value;
+          const cta = document.getElementById("pop-cta-text").value.trim() || (cpn ? `Usar Cupom ${cpn}` : "");
+          openModal(`
+            <div class="text-center">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-primary">Pré-visualização do Pop-up na Loja</p>
+              ${currentImageData ? `<img src="${PS.escapeHtml(currentImageData)}" alt="Pop-up" class="mx-auto mt-3 max-h-80 w-full rounded-2xl object-contain bg-black/40" />` : ""}
+              ${t ? `<h3 class="mt-4 text-xl font-black text-white">${PS.escapeHtml(t)}</h3>` : ""}
+              ${sub ? `<p class="mt-2 text-xs leading-relaxed text-zinc-300">${PS.escapeHtml(sub)}</p>` : ""}
+              ${cta ? `<div class="mt-4"><span class="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-xs font-bold text-white">${PS.escapeHtml(cta)}</span></div>` : ""}
+            </div>
+          `);
+        });
+
+        document.getElementById("adm-popup-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          try {
+            const urlVal = urlInput.value.trim();
+            const finalImg = urlVal.startsWith("https://") ? urlVal : currentImageData;
+            PS.savePromoPopup({
+              enabled: document.getElementById("pop-enabled").checked,
+              imageData: finalImg,
+              title: document.getElementById("pop-title").value,
+              subtitle: document.getElementById("pop-subtitle").value,
+              couponCode: document.getElementById("pop-coupon").value,
+              ctaText: document.getElementById("pop-cta-text").value,
+              frequency: document.getElementById("pop-frequency").value,
+            });
+            showToast("Pop-up salvo e publicado na loja!");
+            renderActiveTab();
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+
+        document.getElementById("adm-coupon-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          try {
+            PS.saveCoupon({
+              code: document.getElementById("cpn-code").value,
+              type: document.getElementById("cpn-type").value,
+              value: document.getElementById("cpn-value").value,
+              minOrder: document.getElementById("cpn-min").value,
+              description: document.getElementById("cpn-desc").value,
+              active: true,
+            });
+            showToast("Cupom salvo com sucesso!");
+            renderActiveTab();
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+
+        container.querySelectorAll("[data-cpn-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            PS.toggleCoupon(btn.getAttribute("data-cpn-toggle"));
+            showToast("Status do cupom alterado!");
+            renderActiveTab();
+          });
+        });
+
+        container.querySelectorAll("[data-cpn-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const code = btn.getAttribute("data-cpn-del");
+            if (!confirm(`Excluir o cupom "${code}"?`)) return;
+            PS.deleteCoupon(code);
+            showToast(`Cupom ${code} excluído.`);
+            renderActiveTab();
+          });
         });
       }
 

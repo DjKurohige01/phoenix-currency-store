@@ -26,6 +26,8 @@
     ADMIN_SESSION: "phoenix_admin_session_v1",
     ADMIN_LOCAL_PASS: "phoenix_admin_local_pass_v1",
     STAFF_USERS: "phoenix_admin_staff_users_v1",
+    PROMO_POPUP: "phoenix_admin_promo_popup_v1",
+    COUPONS: "phoenix_admin_coupons_v1",
   };
 
   const ADMIN_EMAILS = ["dennerinfo@gmail.com", "rafa.ubberalles1@gmail.com"];
@@ -104,6 +106,33 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
+  }
+
+  function sanitizeImageSrc(val) {
+    if (!val) return "";
+    const str = String(val).trim();
+    if (str.length > 1500000) return "";
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(str)) return str;
+    if (/^https:\/\/[^\s"'<>]+$/i.test(str)) return str.slice(0, 500);
+    if (/^\.\/[^\s"'<>]+$/i.test(str)) return str.slice(0, 300);
+    return "";
+  }
+
+  function sanitizeLinkUrl(val) {
+    if (!val) return "";
+    const str = String(val).trim();
+    if (/^(https:\/\/|#|\/|\.\.\/|\.\/)[^\s"'<>]*$/i.test(str)) return str.slice(0, 300);
+    return "";
+  }
+
+  function normalizeCouponCode(val) {
+    if (!val) return "";
+    return String(val)
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, "")
+      .replace(/[^A-Z0-9_-]/g, "")
+      .slice(0, 24);
   }
 
   function clone(obj) {
@@ -195,8 +224,179 @@
       averageDeliveryTime: sanitizeText(newSettings.averageDeliveryTime || "5 a 15 minutos", 60),
     };
     localStorage.setItem(KEYS.SETTINGS, JSON.stringify(clean));
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("store_config")
+        .upsert({
+          key: "settings",
+          value: clean,
+          updated_at: new Date().toISOString(),
+        })
+        .then(() => {})
+        .catch(() => {});
+    }
     notifySync("SETTINGS_UPDATED", clean);
     return clean;
+  }
+
+  // ==========================================================================
+  // POP-UP DE DESCONTO & CUPONS DE DESCONTO
+  // ==========================================================================
+  function getPromoPopup() {
+    const def = {
+      enabled: false,
+      imageData: "",
+      title: "",
+      subtitle: "",
+      couponCode: "",
+      ctaText: "",
+      ctaUrl: "",
+      frequency: "once_per_session",
+      updatedAt: "",
+    };
+    const saved = safeJson(localStorage.getItem(KEYS.PROMO_POPUP), null);
+    if (!saved || typeof saved !== "object") return def;
+    return {
+      ...def,
+      ...saved,
+      enabled: Boolean(saved.enabled),
+      imageData: sanitizeImageSrc(saved.imageData || ""),
+      couponCode: normalizeCouponCode(saved.couponCode || ""),
+      ctaUrl: sanitizeLinkUrl(saved.ctaUrl || ""),
+      frequency: saved.frequency === "always" ? "always" : "once_per_session",
+    };
+  }
+
+  function savePromoPopup(popupObj) {
+    const clean = {
+      enabled: Boolean(popupObj.enabled),
+      imageData: sanitizeImageSrc(popupObj.imageData || ""),
+      title: sanitizeText(popupObj.title || "", 100),
+      subtitle: sanitizeText(popupObj.subtitle || "", 240),
+      couponCode: normalizeCouponCode(popupObj.couponCode || ""),
+      ctaText: sanitizeText(popupObj.ctaText || "", 60),
+      ctaUrl: sanitizeLinkUrl(popupObj.ctaUrl || ""),
+      frequency: popupObj.frequency === "always" ? "always" : "once_per_session",
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      localStorage.setItem(KEYS.PROMO_POPUP, JSON.stringify(clean));
+    } catch (_) {
+      throw new Error("A imagem é muito grande para salvar no navegador. Use uma imagem menor ou link HTTPS.");
+    }
+
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("store_config")
+        .upsert({
+          key: "promo_popup",
+          value: clean,
+          updated_at: clean.updatedAt,
+        })
+        .then(() => {})
+        .catch(() => {});
+    }
+
+    notifySync("POPUP_UPDATED", clean);
+    return clean;
+  }
+
+  function getCoupons() {
+    const list = safeJson(localStorage.getItem(KEYS.COUPONS), []);
+    if (!Array.isArray(list)) return [];
+    return list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }
+
+  function saveCouponsList(list) {
+    localStorage.setItem(KEYS.COUPONS, JSON.stringify(list));
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("store_config")
+        .upsert({
+          key: "coupons",
+          value: list,
+          updated_at: new Date().toISOString(),
+        })
+        .then(() => {})
+        .catch(() => {});
+    }
+    notifySync("COUPONS_UPDATED", list);
+  }
+
+  function saveCoupon(couponObj) {
+    const code = normalizeCouponCode(couponObj.code);
+    if (code.length < 2) {
+      throw new Error("Informe um código de desconto com pelo menos 2 caracteres.");
+    }
+    const type = couponObj.type === "fixed" ? "fixed" : "percent";
+    const rawVal = Number(couponObj.value) || 0;
+    const value =
+      type === "fixed"
+        ? Math.min(99999, Math.max(0.01, Number(rawVal.toFixed(2))))
+        : Math.min(90, Math.max(1, Math.round(rawVal)));
+    const minOrder = Math.max(0, Number((Number(couponObj.minOrder) || 0).toFixed(2)));
+    const now = new Date().toISOString();
+
+    const list = getCoupons();
+    const idx = list.findIndex((c) => c.code === code);
+    const clean = {
+      code,
+      type,
+      value,
+      minOrder,
+      description: sanitizeText(couponObj.description || "", 120),
+      active: couponObj.active !== false,
+      createdAt: idx >= 0 ? list[idx].createdAt || now : now,
+      updatedAt: now,
+    };
+
+    if (idx >= 0) list[idx] = clean;
+    else list.unshift(clean);
+
+    saveCouponsList(list);
+    return clean;
+  }
+
+  function toggleCoupon(rawCode) {
+    const code = normalizeCouponCode(rawCode);
+    const list = getCoupons();
+    const idx = list.findIndex((c) => c.code === code);
+    if (idx === -1) return null;
+    list[idx].active = !list[idx].active;
+    list[idx].updatedAt = new Date().toISOString();
+    saveCouponsList(list);
+    return list[idx];
+  }
+
+  function deleteCoupon(rawCode) {
+    const code = normalizeCouponCode(rawCode);
+    const list = getCoupons().filter((c) => c.code !== code);
+    saveCouponsList(list);
+  }
+
+  function validateCoupon(rawCode, subtotal = 0) {
+    const code = normalizeCouponCode(rawCode);
+    if (!code) {
+      return { valid: false, error: "Digite um código de desconto." };
+    }
+    const coupon = getCoupons().find((c) => c.code === code);
+    if (!coupon) {
+      return { valid: false, error: "Cupom inválido ou não encontrado." };
+    }
+    if (!coupon.active) {
+      return { valid: false, error: "Este cupom está pausado no momento." };
+    }
+    const sub = Math.max(0, Number(subtotal) || 0);
+    if (sub > 0 && coupon.minOrder > 0 && sub < coupon.minOrder) {
+      const minFormatted = coupon.minOrder.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      return { valid: false, error: `Pedido mínimo de ${minFormatted} para usar este cupom.` };
+    }
+    const discountAmount =
+      coupon.type === "fixed"
+        ? Number(Math.min(sub, coupon.value).toFixed(2))
+        : Number((sub * (coupon.value / 100)).toFixed(2));
+    return { valid: true, coupon, discountAmount };
   }
 
   function getMergedGames(baseGames) {
@@ -291,9 +491,15 @@
 
     syncListeners.add((ev) => {
       if (
-        ["GAMES_UPDATED", "PRODUCTS_UPDATED", "SETTINGS_UPDATED", "CATALOG_RESET", "STORAGE_SYNC"].includes(
-          ev.type
-        )
+        [
+          "GAMES_UPDATED",
+          "PRODUCTS_UPDATED",
+          "SETTINGS_UPDATED",
+          "POPUP_UPDATED",
+          "COUPONS_UPDATED",
+          "CATALOG_RESET",
+          "STORAGE_SYNC",
+        ].includes(ev.type)
       ) {
         applyMergedToStore(storeRef);
         if (typeof onUpdate === "function") onUpdate();
@@ -372,6 +578,34 @@
               applyMergedToStore(storeRef);
               if (typeof onUpdate === "function") onUpdate();
             }
+          }
+        })
+        .catch(() => {});
+
+      sb.from("store_config")
+        .select("*")
+        .then(({ data, error }) => {
+          if (!error && Array.isArray(data) && data.length > 0) {
+            let changed = false;
+            data.forEach((row) => {
+              if (row.key === "promo_popup" && row.value && typeof row.value === "object") {
+                const localPop = safeJson(localStorage.getItem(KEYS.PROMO_POPUP), null);
+                if (!localPop || !localPop.updatedAt || new Date(row.updated_at) > new Date(localPop.updatedAt)) {
+                  localStorage.setItem(KEYS.PROMO_POPUP, JSON.stringify(row.value));
+                  notifySync("POPUP_UPDATED", row.value);
+                  changed = true;
+                }
+              } else if (row.key === "coupons" && Array.isArray(row.value)) {
+                localStorage.setItem(KEYS.COUPONS, JSON.stringify(row.value));
+                notifySync("COUPONS_UPDATED", row.value);
+                changed = true;
+              } else if (row.key === "settings" && row.value && typeof row.value === "object") {
+                localStorage.setItem(KEYS.SETTINGS, JSON.stringify(row.value));
+                applyMergedToStore(storeRef);
+                changed = true;
+              }
+            });
+            if (changed && typeof onUpdate === "function") onUpdate();
           }
         })
         .catch(() => {});
@@ -589,7 +823,7 @@
     localStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
   }
 
-  function recordOrderFromCart({ cart, ign, payment, channel, settings }) {
+  function recordOrderFromCart({ cart, ign, payment, channel, settings, coupon }) {
     const list = Array.isArray(cart) ? cart : [];
     if (list.length === 0) return null;
 
@@ -619,8 +853,24 @@
       };
     });
 
-    const discount = isPix ? Number((subtotal * (discountPct / 100)).toFixed(2)) : 0;
-    const total = Number((subtotal - discount).toFixed(2));
+    const couponCheck = coupon && coupon.code ? validateCoupon(coupon.code, subtotal) : { valid: false };
+    let discount = 0;
+    let appliedCouponCode = "";
+    let appliedCouponLabel = "";
+
+    // Regra: quando há cupom aplicado, desconto PIX e outros descontos são desconsiderados
+    if (couponCheck.valid) {
+      discount = couponCheck.discountAmount;
+      appliedCouponCode = couponCheck.coupon.code;
+      appliedCouponLabel =
+        couponCheck.coupon.type === "fixed"
+          ? `R$ ${couponCheck.coupon.value.toFixed(2)} OFF`
+          : `${couponCheck.coupon.value}% OFF`;
+    } else if (isPix) {
+      discount = Number((subtotal * (discountPct / 100)).toFixed(2));
+    }
+
+    const total = Number(Math.max(0, subtotal - discount).toFixed(2));
     const orderCode = "PHX-" + Math.floor(1000 + Math.random() * 9000);
 
     const first = items[0] || {};
@@ -635,10 +885,12 @@
       hasConsult,
       subtotal: Number(subtotal.toFixed(2)),
       discount,
+      couponCode: appliedCouponCode || null,
+      couponLabel: appliedCouponLabel || null,
       total,
-      paymentMethod: cleanPay,
+      paymentMethod: appliedCouponCode ? `${cleanPay} [Cupom: ${appliedCouponCode}]` : cleanPay,
       status: "aguardando_whats", // aguardando_whats | confirmado | entregue | cancelado
-      notes: "",
+      notes: appliedCouponCode ? `Cupom aplicado: ${appliedCouponCode} (${appliedCouponLabel})` : "",
       createdAt: new Date().toISOString(),
     };
 
@@ -1068,6 +1320,13 @@
     escapeHtml,
     getSettings,
     saveSettings,
+    getPromoPopup,
+    savePromoPopup,
+    getCoupons,
+    saveCoupon,
+    toggleCoupon,
+    deleteCoupon,
+    validateCoupon,
     getMergedStoreData,
     hydrateStore,
     saveGame,

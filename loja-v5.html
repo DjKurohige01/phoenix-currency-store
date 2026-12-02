@@ -535,6 +535,33 @@
               <option value="Cripto (USDT / Binance)">Cripto (USDT / Binance)</option>
             </select>
           </div>
+
+          <div>
+            <label for="checkout-coupon-input" class="block text-xs font-semibold text-zinc-400">
+              Código de Desconto (Cupom)
+            </label>
+            <div class="mt-1.5 flex gap-2">
+              <input
+                id="checkout-coupon-input"
+                type="text"
+                maxlength="24"
+                placeholder="Ex: PHOENIX10"
+                class="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#15151a] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-zinc-600 focus:border-primary/60 focus:outline-none"
+              />
+              <button
+                id="apply-coupon-btn"
+                type="button"
+                class="shrink-0 rounded-xl border border-primary/50 bg-primary/15 px-4 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-white"
+              >
+                Aplicar
+              </button>
+            </div>
+            <div id="coupon-applied-badge" class="mt-2 hidden items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-300">
+              <span id="coupon-applied-text" class="font-semibold"></span>
+              <button id="remove-coupon-btn" type="button" class="font-bold text-zinc-300 hover:text-white">✕</button>
+            </div>
+            <p id="coupon-feedback" class="mt-1.5 hidden text-[11px] font-medium text-amber-400"></p>
+          </div>
         </div>
 
         <div class="mt-4 space-y-1.5 rounded-2xl border border-white/[0.07] bg-[#15151a]/80 p-4 text-xs">
@@ -543,7 +570,7 @@
             <span id="cart-subtotal-label" class="tabular-nums">R$ 0,00</span>
           </div>
           <div id="cart-discount-row" class="flex justify-between text-emerald-400">
-            <span>Desconto PIX (5%)</span>
+            <span id="cart-discount-name">Desconto PIX (5%)</span>
             <span id="cart-discount-label" class="tabular-nums">- R$ 0,00</span>
           </div>
           <div class="flex justify-between border-t border-white/10 pt-2 text-sm font-bold text-white">
@@ -572,6 +599,34 @@
         </div>
       </div>
     </aside>
+
+    <!-- Pop-up Promocional de Desconto (Gerenciado no Admin) -->
+    <div id="promo-popup-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <div class="relative w-full max-w-lg overflow-hidden rounded-3xl border border-primary/40 bg-[#121218] shadow-[0_25px_70px_-15px_rgba(249,115,22,0.35)]">
+        <button
+          id="promo-popup-close"
+          type="button"
+          aria-label="Fechar pop-up"
+          class="absolute right-3.5 top-3.5 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-zinc-200 backdrop-blur-md transition-colors hover:border-primary hover:text-white"
+        >
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+
+        <div id="promo-popup-img-wrap" class="hidden bg-black/40">
+          <img id="promo-popup-img" src="" alt="Promoção PhoenixStore" class="max-h-[380px] w-full object-contain" />
+        </div>
+
+        <div id="promo-popup-body" class="hidden p-6 text-center">
+          <h3 id="promo-popup-title" class="hidden text-xl font-extrabold text-white"></h3>
+          <p id="promo-popup-subtitle" class="mt-2 hidden text-xs leading-relaxed text-zinc-300 sm:text-sm"></p>
+          <button
+            id="promo-popup-cta-btn"
+            type="button"
+            class="mt-5 hidden w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-xs font-bold text-white transition-all hover:bg-orange-600 sm:text-sm"
+          ></button>
+        </div>
+      </div>
+    </div>
 
     <!-- Toast -->
     <div
@@ -605,6 +660,7 @@
         searchQuery: "",
         quantities: {},
         cart: [],
+        appliedCoupon: null,
       };
       window.state = state;
 
@@ -938,10 +994,68 @@
         showToast(`${qty}x ${product.name} adicionado`);
       }
 
+      function getActiveDiscount(subtotal, paymentValue) {
+        const couponBadge = document.getElementById("coupon-applied-badge");
+        const couponBadgeText = document.getElementById("coupon-applied-text");
+        const couponFeedback = document.getElementById("coupon-feedback");
+
+        if (state.appliedCoupon && window.PhoenixSync && typeof window.PhoenixSync.validateCoupon === "function") {
+          const res = window.PhoenixSync.validateCoupon(state.appliedCoupon.code, subtotal);
+          if (res.valid) {
+            state.appliedCoupon = res.coupon;
+            const cpnDesc = res.coupon.type === "fixed" ? `${formatBRL(res.coupon.value)} OFF` : `${res.coupon.value}% OFF`;
+            const pixNote = paymentValue.includes("PIX") ? " • PIX desconsiderado" : "";
+            if (couponBadge && couponBadgeText) {
+              couponBadgeText.textContent = `🎟️ ${res.coupon.code} (${cpnDesc})${pixNote}`;
+              couponBadge.classList.remove("hidden");
+              couponBadge.classList.add("flex");
+            }
+            if (couponFeedback) couponFeedback.classList.add("hidden");
+            return {
+              mode: "coupon",
+              code: res.coupon.code,
+              coupon: res.coupon,
+              label: `Cupom ${res.coupon.code} (${cpnDesc})`,
+              amount: res.discountAmount,
+            };
+          } else {
+            if (subtotal > 0 && res.error && res.error.includes("Pedido mínimo")) {
+              if (couponBadge && couponBadgeText) {
+                couponBadgeText.textContent = `🎟️ ${state.appliedCoupon.code} (aguardando mínimo)`;
+                couponBadge.classList.remove("hidden");
+                couponBadge.classList.add("flex");
+              }
+              if (couponFeedback) {
+                couponFeedback.textContent = res.error;
+                couponFeedback.classList.remove("hidden");
+              }
+              return { mode: "none", label: "Desconto", amount: 0 };
+            }
+            state.appliedCoupon = null;
+          }
+        }
+
+        if (couponBadge) {
+          couponBadge.classList.add("hidden");
+          couponBadge.classList.remove("flex");
+        }
+
+        const pixPct = STORE.settings.pixDiscountPercent || 5;
+        if (paymentValue.includes("PIX") && pixPct > 0) {
+          return {
+            mode: "pix",
+            label: `Desconto PIX (${pixPct}%)`,
+            amount: Number((subtotal * (pixPct / 100)).toFixed(2)),
+          };
+        }
+        return { mode: "none", label: "Desconto", amount: 0 };
+      }
+
       function renderCart() {
         const badge = document.getElementById("cart-count-badge");
         const listEl = document.getElementById("cart-items-list");
         const subtotalEl = document.getElementById("cart-subtotal-label");
+        const discountNameEl = document.getElementById("cart-discount-name");
         const discountEl = document.getElementById("cart-discount-label");
         const discountRow = document.getElementById("cart-discount-row");
         const totalEl = document.getElementById("cart-total-label");
@@ -952,6 +1066,7 @@
         badge.textContent = state.cart.length;
 
         if (state.cart.length === 0) {
+          getActiveDiscount(0, paymentSelect.value);
           listEl.innerHTML = `<p class="py-12 text-center text-xs text-zinc-500">Seu pedido está vazio.</p>`;
           subtotalEl.textContent = "R$ 0,00";
           discountEl.textContent = "- R$ 0,00";
@@ -993,13 +1108,13 @@
           })
           .join("");
 
-        const isPix = paymentSelect.value.includes("PIX");
-        const discount = isPix ? subtotal * ((STORE.settings.pixDiscountPercent || 5) / 100) : 0;
-        const finalTotal = subtotal - discount;
+        const disc = getActiveDiscount(subtotal, paymentSelect.value);
+        const finalTotal = Math.max(0, subtotal - disc.amount);
 
-        discountRow.style.display = isPix ? "flex" : "none";
+        discountRow.style.display = disc.mode !== "none" ? "flex" : "none";
+        if (discountNameEl) discountNameEl.textContent = disc.label;
         subtotalEl.textContent = formatBRL(subtotal) + (hasConsult ? " + Consulta" : "");
-        discountEl.textContent = `- ${formatBRL(discount)}`;
+        discountEl.textContent = `- ${formatBRL(disc.amount)}`;
         const totalLabel = subtotal > 0 ? formatBRL(finalTotal) + (hasConsult ? " + Cotação" : "") : "Sob Consulta";
         totalEl.textContent = totalLabel;
 
@@ -1034,7 +1149,6 @@
       function buildOrderMessage(orderCode = "") {
         const ign = document.getElementById("checkout-ign").value.trim() || "Informarei no chat";
         const payment = document.getElementById("checkout-payment").value;
-        const isPix = payment.includes("PIX");
         let subtotal = 0;
         let hasConsult = false;
 
@@ -1046,8 +1160,12 @@
           return `${i + 1}. *[${item.game?.shortName} - ${item.league?.name}]* ${item.qty}x ${item.product.name} (${item.product.unitLabel}) — ${isConsult ? "Sob Consulta" : formatBRL(lineTotal)}`;
         });
 
-        const discount = isPix ? subtotal * ((STORE.settings.pixDiscountPercent || 5) / 100) : 0;
-        const finalTotal = subtotal - discount;
+        const disc = getActiveDiscount(subtotal, payment);
+        const finalTotal = Math.max(0, subtotal - disc.amount);
+        const paymentDisplay =
+          disc.mode === "coupon" && payment.includes("PIX")
+            ? "PIX (Cupom aplicado — desconto PIX desconsiderado)"
+            : payment;
 
         return [
           `🔥 *NOVO PEDIDO — PHOENIXSTORE (CURRENCY & SERVICES)*`,
@@ -1057,7 +1175,8 @@
           ...lines,
           ``,
           `👤 *Personagem (IGN):* ${ign}`,
-          `💳 *Pagamento:* ${payment}`,
+          `💳 *Pagamento:* ${paymentDisplay}`,
+          ...(disc.mode === "coupon" ? [`🎟️ *Cupom Aplicado:* ${disc.code} (- ${formatBRL(disc.amount)})`] : []),
           `💰 *Total Estimado:* ${subtotal > 0 ? formatBRL(finalTotal) + (hasConsult ? " + Itens Sob Consulta" : "") : "Sob Consulta"}`,
           ``,
           `Aguardo confirmação para receber no Hideout!`,
@@ -1078,6 +1197,7 @@
               payment,
               channel: "WhatsApp",
               settings: STORE.settings,
+              coupon: state.appliedCoupon,
             })
           : null;
         const msg = buildOrderMessage(recorded ? recorded.orderCode : "");
@@ -1098,6 +1218,7 @@
               payment,
               channel: "Discord",
               settings: STORE.settings,
+              coupon: state.appliedCoupon,
             })
           : null;
         const msg = buildOrderMessage(recorded ? recorded.orderCode : "");
@@ -1138,6 +1259,135 @@
       cartBackdrop.addEventListener("click", closeCart);
       document.getElementById("checkout-payment").addEventListener("change", renderCart);
 
+      function applyCouponCode(rawCode, { silentSuccess = false } = {}) {
+        const feedbackEl = document.getElementById("coupon-feedback");
+        if (!window.PhoenixSync || typeof window.PhoenixSync.validateCoupon !== "function") return false;
+
+        const subtotal = state.cart.reduce((sum, item) => {
+          const p = item.product?.pricePerUnit || 0;
+          return p > 0 ? sum + p * item.qty : sum;
+        }, 0);
+
+        const res = window.PhoenixSync.validateCoupon(rawCode, subtotal);
+        if (!res.valid) {
+          if (feedbackEl) {
+            feedbackEl.textContent = res.error || "Cupom inválido.";
+            feedbackEl.classList.remove("hidden");
+          }
+          return false;
+        }
+
+        state.appliedCoupon = res.coupon;
+        const inp = document.getElementById("checkout-coupon-input");
+        if (inp) inp.value = res.coupon.code;
+        if (feedbackEl) feedbackEl.classList.add("hidden");
+        renderCart();
+        if (!silentSuccess) {
+          showToast(`Cupom ${res.coupon.code} aplicado!`);
+        }
+        return true;
+      }
+
+      document.getElementById("apply-coupon-btn")?.addEventListener("click", () => {
+        const inp = document.getElementById("checkout-coupon-input");
+        applyCouponCode(inp ? inp.value : "");
+      });
+
+      document.getElementById("checkout-coupon-input")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyCouponCode(e.target.value);
+        }
+      });
+
+      document.getElementById("remove-coupon-btn")?.addEventListener("click", () => {
+        state.appliedCoupon = null;
+        const inp = document.getElementById("checkout-coupon-input");
+        const feedbackEl = document.getElementById("coupon-feedback");
+        if (inp) inp.value = "";
+        if (feedbackEl) feedbackEl.classList.add("hidden");
+        renderCart();
+        showToast("Cupom removido");
+      });
+
+      // Pop-up Promocional de Desconto (gerenciado no Admin)
+      const promoModal = document.getElementById("promo-popup-modal");
+      function closePromoPopup() {
+        if (!promoModal) return;
+        promoModal.classList.add("hidden");
+        promoModal.classList.remove("flex");
+      }
+      document.getElementById("promo-popup-close")?.addEventListener("click", closePromoPopup);
+      promoModal?.addEventListener("click", (e) => {
+        if (e.target === promoModal) closePromoPopup();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closePromoPopup();
+      });
+
+      function maybeShowPromoPopup({ force = false } = {}) {
+        if (!promoModal || !window.PhoenixSync || typeof window.PhoenixSync.getPromoPopup !== "function") return;
+        const pop = window.PhoenixSync.getPromoPopup();
+        if (!pop.enabled || (!pop.imageData && !pop.title)) return;
+
+        const seenKey = `phx_promo_seen_${pop.updatedAt || "1"}`;
+        if (!force && pop.frequency !== "always" && sessionStorage.getItem(seenKey)) return;
+
+        const imgWrap = document.getElementById("promo-popup-img-wrap");
+        const imgEl = document.getElementById("promo-popup-img");
+        const bodyEl = document.getElementById("promo-popup-body");
+        const titleEl = document.getElementById("promo-popup-title");
+        const subEl = document.getElementById("promo-popup-subtitle");
+        const ctaBtn = document.getElementById("promo-popup-cta-btn");
+
+        if (pop.imageData) {
+          imgEl.src = pop.imageData;
+          imgWrap.classList.remove("hidden");
+        } else {
+          imgWrap.classList.add("hidden");
+        }
+
+        const hasTextOrBtn = Boolean(pop.title || pop.subtitle || pop.couponCode || pop.ctaText);
+        if (hasTextOrBtn) {
+          bodyEl.classList.remove("hidden");
+          if (pop.title) {
+            titleEl.textContent = pop.title;
+            titleEl.classList.remove("hidden");
+          } else {
+            titleEl.classList.add("hidden");
+          }
+          if (pop.subtitle) {
+            subEl.textContent = pop.subtitle;
+            subEl.classList.remove("hidden");
+          } else {
+            subEl.classList.add("hidden");
+          }
+
+          const ctaLabel = pop.ctaText || (pop.couponCode ? `Aplicar Cupom ${pop.couponCode}` : "");
+          if (ctaLabel) {
+            ctaBtn.textContent = ctaLabel;
+            ctaBtn.classList.remove("hidden");
+            ctaBtn.classList.add("inline-flex");
+            ctaBtn.onclick = () => {
+              if (pop.couponCode) {
+                applyCouponCode(pop.couponCode);
+              }
+              closePromoPopup();
+            };
+          } else {
+            ctaBtn.classList.add("hidden");
+            ctaBtn.classList.remove("inline-flex");
+          }
+        } else {
+          bodyEl.classList.add("hidden");
+        }
+
+        promoModal.classList.remove("hidden");
+        promoModal.classList.add("flex");
+        lucide.createIcons();
+        sessionStorage.setItem(seenKey, "1");
+      }
+
       document.getElementById("league-select").addEventListener("change", (e) => {
         state.activeLeagueId = e.target.value;
       });
@@ -1175,8 +1425,13 @@
 
       if (window.PhoenixSync) {
         window.PhoenixSync.hydrateStore(STORE, renderAll);
+        window.PhoenixSync.onSync((ev) => {
+          if (ev.type === "POPUP_UPDATED") maybeShowPromoPopup({ force: false });
+          if (ev.type === "COUPONS_UPDATED") renderCart();
+        });
       }
       renderAll();
+      setTimeout(() => maybeShowPromoPopup({ force: false }), 500);
     </script>
   </body>
 </html>
