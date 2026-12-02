@@ -25,15 +25,30 @@
     ORDERS: "phoenix_sales_orders_v1",
     ADMIN_SESSION: "phoenix_admin_session_v1",
     ADMIN_LOCAL_PASS: "phoenix_admin_local_pass_v1",
+    STAFF_USERS: "phoenix_admin_staff_users_v1",
   };
 
   const ADMIN_EMAILS = ["dennerinfo@gmail.com", "rafa.ubberalles1@gmail.com"];
 
   // Hashes SHA-256 (phx_salt_v1:<email>:<senha>) para validação segura sem expor senhas no código público
-  const ADMIN_PASS_HASHES = {
-    "dennerinfo@gmail.com": "512a156a6cc1ad7a04e57bb87265b8bc6260764bcb384ee7327e942849cbaa1f",
-    "rafa.ubberalles1@gmail.com": "14df622e84a5d6920d06928a8cb9b63a1b9993784ff6d1e95c2a1b3eef1ce76f",
-  };
+  const DEFAULT_STAFF_USERS = [
+    {
+      id: "staff-admin-1",
+      name: "Denner",
+      email: "dennerinfo@gmail.com",
+      role: "admin",
+      passHash: "512a156a6cc1ad7a04e57bb87265b8bc6260764bcb384ee7327e942849cbaa1f",
+      createdAt: "2026-12-01T12:00:00Z",
+    },
+    {
+      id: "staff-admin-2",
+      name: "Rafa",
+      email: "rafa.ubberalles1@gmail.com",
+      role: "admin",
+      passHash: "14df622e84a5d6920d06928a8cb9b63a1b9993784ff6d1e95c2a1b3eef1ce76f",
+      createdAt: "2026-12-01T12:00:00Z",
+    },
+  ];
 
   const AVAILABLE_ICONS = [
     { file: "poe2-divine.png", label: "PoE 2 — Divine Orb" },
@@ -784,10 +799,39 @@
   }
 
   // ==========================================================================
-  // AUTENTICAÇÃO DO PAINEL ADMIN
+  // AUTENTICAÇÃO E GESTÃO DE EQUIPE (ADMIN vs VENDEDOR)
   // ==========================================================================
+  function getStaffUsersInternal() {
+    const saved = safeJson(localStorage.getItem(KEYS.STAFF_USERS), null);
+    if (!Array.isArray(saved) || saved.length === 0) {
+      const seeded = clone(DEFAULT_STAFF_USERS);
+      localStorage.setItem(KEYS.STAFF_USERS, JSON.stringify(seeded));
+      return seeded;
+    }
+    let changed = false;
+    DEFAULT_STAFF_USERS.forEach((def) => {
+      if (!saved.some((u) => u.email.toLowerCase() === def.email)) {
+        saved.unshift(clone(def));
+        changed = true;
+      }
+    });
+    if (changed) {
+      localStorage.setItem(KEYS.STAFF_USERS, JSON.stringify(saved));
+    }
+    return saved;
+  }
+
   function getAdminSession() {
-    return safeJson(localStorage.getItem(KEYS.ADMIN_SESSION), null);
+    const s = safeJson(localStorage.getItem(KEYS.ADMIN_SESSION), null);
+    if (!s) return null;
+    if (!s.role) {
+      s.role = ADMIN_EMAILS.includes((s.email || "").toLowerCase()) ? "admin" : "seller";
+    }
+    if (!s.id) {
+      const found = getStaffUsersInternal().find((u) => u.email.toLowerCase() === (s.email || "").toLowerCase());
+      if (found) s.id = found.id;
+    }
+    return s;
   }
 
   function getLocalAdminPassHash() {
@@ -812,15 +856,116 @@
       .join("");
   }
 
+  function getStaffUsers() {
+    const session = getAdminSession();
+    if (!session || session.role !== "admin") {
+      throw new Error("Acesso negado: Apenas o Administrador pode gerenciar a equipe.");
+    }
+    return getStaffUsersInternal().map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      createdAt: u.createdAt,
+    }));
+  }
+
+  async function addStaffUser({ name, email, password, role }) {
+    const session = getAdminSession();
+    if (!session || session.role !== "admin") {
+      throw new Error("Acesso negado: Apenas o Administrador pode adicionar usuários.");
+    }
+    const cleanName = sanitizeText(name, 60);
+    const cleanEmail = sanitizeText(email, 100).toLowerCase();
+    const cleanPass = sanitizeText(password, 64);
+    const cleanRole = role === "admin" ? "admin" : "seller";
+
+    if (cleanName.length < 2) throw new Error("Informe o nome (mínimo 2 caracteres).");
+    if (!cleanEmail.includes("@") || cleanEmail.length < 5) throw new Error("Informe um e-mail válido.");
+    if (cleanPass.length < 4) throw new Error("A senha deve ter pelo menos 4 caracteres.");
+
+    const users = getStaffUsersInternal();
+    if (users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+      throw new Error("Já existe um membro cadastrado com este e-mail.");
+    }
+
+    const passHash = await sha256Hex(`phx_salt_v1:${cleanEmail}:${cleanPass}`);
+    const newUser = {
+      id: `staff-${cleanRole}-` + Date.now().toString(36),
+      name: cleanName,
+      email: cleanEmail,
+      role: cleanRole,
+      passHash,
+      createdAt: new Date().toISOString(),
+    };
+    users.push(newUser);
+    localStorage.setItem(KEYS.STAFF_USERS, JSON.stringify(users));
+    notifySync("STAFF_UPDATED", { id: newUser.id });
+    return { id: newUser.id, name: newUser.name, email: newUser.email, role: newUser.role, createdAt: newUser.createdAt };
+  }
+
+  function updateStaffUserRole(userId, newRole) {
+    const session = getAdminSession();
+    if (!session || session.role !== "admin") {
+      throw new Error("Acesso negado: Apenas o Administrador pode alterar perfis.");
+    }
+    if (session.id === userId) {
+      throw new Error("Você não pode alterar o perfil da própria conta conectada.");
+    }
+    const cleanRole = newRole === "admin" ? "admin" : "seller";
+    const users = getStaffUsersInternal();
+    const idx = users.findIndex((u) => u.id === userId);
+    if (idx === -1) throw new Error("Usuário não encontrado.");
+    users[idx].role = cleanRole;
+    localStorage.setItem(KEYS.STAFF_USERS, JSON.stringify(users));
+    notifySync("STAFF_UPDATED", { id: userId, role: cleanRole });
+    return { id: users[idx].id, name: users[idx].name, email: users[idx].email, role: users[idx].role };
+  }
+
+  async function updateStaffUserPassword(userId, newPassword) {
+    const session = getAdminSession();
+    if (!session || session.role !== "admin") {
+      throw new Error("Acesso negado: Apenas o Administrador pode redefinir senhas.");
+    }
+    const cleanPass = sanitizeText(newPassword, 64);
+    if (cleanPass.length < 4) throw new Error("A nova senha deve ter pelo menos 4 caracteres.");
+    const users = getStaffUsersInternal();
+    const idx = users.findIndex((u) => u.id === userId);
+    if (idx === -1) throw new Error("Usuário não encontrado.");
+    users[idx].passHash = await sha256Hex(`phx_salt_v1:${users[idx].email.toLowerCase()}:${cleanPass}`);
+    localStorage.setItem(KEYS.STAFF_USERS, JSON.stringify(users));
+    notifySync("STAFF_UPDATED", { id: userId });
+    return true;
+  }
+
+  function deleteStaffUser(userId) {
+    const session = getAdminSession();
+    if (!session || session.role !== "admin") {
+      throw new Error("Acesso negado: Apenas o Administrador pode excluir usuários.");
+    }
+    if (session.id === userId) {
+      throw new Error("Você não pode excluir a própria conta em que está conectado.");
+    }
+    const users = getStaffUsersInternal();
+    const filtered = users.filter((u) => u.id !== userId);
+    if (filtered.length === users.length) throw new Error("Usuário não encontrado.");
+    localStorage.setItem(KEYS.STAFF_USERS, JSON.stringify(filtered));
+    notifySync("STAFF_UPDATED", { deletedId: userId });
+    return true;
+  }
+
   async function adminLogin(email, password) {
     const cleanEmail = sanitizeText(email, 100).toLowerCase();
     const cleanPass = sanitizeText(password, 64);
 
     if (!cleanEmail || !cleanPass) {
-      throw new Error("Informe seu e-mail e senha de administrador.");
+      throw new Error("Informe seu e-mail e senha para entrar.");
     }
-    if (!ADMIN_EMAILS.includes(cleanEmail)) {
-      throw new Error("Apenas Administradores autorizados podem acessar o painel.");
+
+    const users = getStaffUsersInternal();
+    const staffUser = users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!staffUser) {
+      throw new Error("E-mail não autorizado para acessar o painel.");
     }
 
     const sb = getSupabase();
@@ -832,8 +977,10 @@
         });
         if (!error && data && data.user) {
           const sessionObj = {
+            id: staffUser.id,
             email: cleanEmail,
-            name: "Administrador",
+            name: staffUser.name,
+            role: staffUser.role,
             mode: "supabase",
             loggedAt: new Date().toISOString(),
           };
@@ -844,15 +991,22 @@
     }
 
     // Fallback local imediato validando via hash SHA-256
-    const expectedHash = ADMIN_PASS_HASHES[cleanEmail];
     const enteredHash = await sha256Hex(`phx_salt_v1:${cleanEmail}:${cleanPass}`);
     const savedCustomHash = getLocalAdminPassHash();
-    const enteredCustomHash = savedCustomHash ? await sha256Hex(`phx_salt_v1:local:${cleanPass}`) : "";
+    const enteredCustomHash =
+      savedCustomHash && staffUser.role === "admin"
+        ? await sha256Hex(`phx_salt_v1:local:${cleanPass}`)
+        : "";
 
-    if ((expectedHash && enteredHash === expectedHash) || (savedCustomHash && enteredCustomHash === savedCustomHash)) {
+    if (
+      (staffUser.passHash && enteredHash === staffUser.passHash) ||
+      (savedCustomHash && enteredCustomHash === savedCustomHash)
+    ) {
       const sessionObj = {
+        id: staffUser.id,
         email: cleanEmail,
-        name: "Administrador",
+        name: staffUser.name,
+        role: staffUser.role,
         mode: "local",
         loggedAt: new Date().toISOString(),
       };
@@ -867,7 +1021,7 @@
     const cleanEmail = sanitizeText(email, 100).toLowerCase();
     const cleanPass = sanitizeText(password, 64);
     if (!ADMIN_EMAILS.includes(cleanEmail)) {
-      throw new Error("Apenas Administradores autorizados podem ativar acesso ao painel.");
+      throw new Error("Apenas Administradores autorizados podem ativar acesso na nuvem.");
     }
     if (cleanPass.length < 6) {
       throw new Error("Crie uma senha com pelo menos 6 caracteres.");
@@ -886,9 +1040,12 @@
     });
     if (error) throw new Error(error.message);
     setLocalAdminPass(cleanPass);
+    const staffUser = getStaffUsersInternal().find((u) => u.email.toLowerCase() === cleanEmail);
     const sessionObj = {
+      id: staffUser ? staffUser.id : "staff-admin-1",
       email: cleanEmail,
-      name: "Administrador",
+      name: staffUser ? staffUser.name : "Administrador",
+      role: "admin",
       mode: data.session ? "supabase" : "local",
       loggedAt: new Date().toISOString(),
     };
@@ -930,6 +1087,11 @@
     adminSignUp,
     adminLogout,
     setLocalAdminPass,
+    getStaffUsers,
+    addStaffUser,
+    updateStaffUserRole,
+    updateStaffUserPassword,
+    deleteStaffUser,
     onSync: (fn) => {
       syncListeners.add(fn);
       return () => syncListeners.delete(fn);

@@ -188,7 +188,10 @@
             <button type="button" data-adm-tab="games" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
               🎮 Jogos & Ligas
             </button>
-            <button type="button" data-adm-tab="settings" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
+            <button type="button" data-adm-tab="users" data-admin-only="true" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
+              👥 Equipe & Usuários
+            </button>
+            <button type="button" data-adm-tab="settings" data-admin-only="true" class="adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all">
               ⚙️ Configurações & Supabase
             </button>
           </div>
@@ -298,10 +301,18 @@
           loginScreen.classList.add("hidden");
           appScreen.classList.remove("hidden");
           appScreen.classList.add("flex");
+          const isAdmin = session.role === "admin";
           document.getElementById("adm-user-badge").innerHTML = `
-            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span class="h-2 w-2 rounded-full ${isAdmin ? "bg-amber-400" : "bg-emerald-400"}"></span>
             ${PS.escapeHtml(session.name)}
+            <span class="ml-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase ${
+              isAdmin ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"
+            }">${isAdmin ? "ADMIN" : "VENDEDOR"}</span>
           `;
+          document.querySelectorAll('[data-admin-only="true"]').forEach((el) => {
+            if (isAdmin) el.classList.remove("hidden");
+            else el.classList.add("hidden");
+          });
           PS.fetchOrdersFromSupabase().then(() => renderActiveTab());
           renderActiveTab();
         } else {
@@ -358,18 +369,28 @@
       });
 
       function renderActiveTab() {
+        const session = PS.getAdminSession();
+        const isAdmin = session && session.role === "admin";
+        if (!isAdmin && (admState.activeTab === "users" || admState.activeTab === "settings")) {
+          admState.activeTab = "sales";
+        }
+
         document.querySelectorAll("[data-adm-tab]").forEach((btn) => {
           const isAct = btn.getAttribute("data-adm-tab") === admState.activeTab;
-          btn.className = isAct
-            ? "adm-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground shadow"
-            : "adm-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-background hover:text-white";
+          const isHiddenAdminOnly = !isAdmin && btn.getAttribute("data-admin-only") === "true";
+          btn.className = `${isHiddenAdminOnly ? "hidden " : ""}adm-tab-btn rounded-xl px-4 py-2 text-xs font-extrabold transition-all ${
+            isAct
+              ? "bg-primary text-primary-foreground shadow"
+              : "text-muted-foreground hover:bg-background hover:text-white"
+          }`;
         });
 
         const container = document.getElementById("adm-tab-content");
         if (admState.activeTab === "sales") renderSalesReportTab(container);
         else if (admState.activeTab === "products") renderProductsTab(container);
         else if (admState.activeTab === "games") renderGamesTab(container);
-        else if (admState.activeTab === "settings") renderSettingsTab(container);
+        else if (admState.activeTab === "users" && isAdmin) renderUsersTab(container);
+        else if (admState.activeTab === "settings" && isAdmin) renderSettingsTab(container);
 
         lucide.createIcons();
       }
@@ -1272,7 +1293,206 @@
       }
 
       // ======================================================================
-      // ABA 4: CONFIGURAÇÕES DA LOJA & SUPABASE
+      // ABA 4 (EXCLUSIVA ADMIN): EQUIPE & USUÁRIOS (ADMIN vs VENDEDOR)
+      // ======================================================================
+      function renderUsersTab(container) {
+        const users = PS.getStaffUsers();
+        const session = PS.getAdminSession();
+
+        container.innerHTML = `
+          <div>
+            <h2 class="text-2xl font-black text-white">Equipe & Usuários (Permissões)</h2>
+            <p class="mt-1 text-xs text-muted-foreground">
+              Adicione vendedores ou administradores e controle exatamente o que cada pessoa pode acessar no painel.
+            </p>
+          </div>
+
+          <!-- Resumo dos 2 Perfis -->
+          <div class="mt-5 grid gap-4 sm:grid-cols-2 text-xs">
+            <div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
+              <div class="flex items-center gap-2">
+                <span class="rounded bg-amber-500 px-2 py-0.5 text-[10px] font-black uppercase text-black">Administrador</span>
+                <strong class="text-white">Acesso Total</strong>
+              </div>
+              <p class="mt-1.5 text-muted-foreground">
+                Acessa todas as abas: <strong>Relatório de Vendas</strong>, <strong>Produtos/Serviços/Estoque</strong>, <strong>Jogos & Ligas</strong>, <strong>Equipe & Usuários</strong> e <strong>Configurações & Supabase</strong>.
+              </p>
+            </div>
+            <div class="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+              <div class="flex items-center gap-2">
+                <span class="rounded bg-emerald-500 px-2 py-0.5 text-[10px] font-black uppercase text-black">Vendedor</span>
+                <strong class="text-white">Acesso Operacional</strong>
+              </div>
+              <p class="mt-1.5 text-muted-foreground">
+                Acessa apenas <strong>Relatório de Vendas</strong>, <strong>Produtos/Serviços/Estoque</strong> e <strong>Jogos & Ligas</strong>. Não vê <strong>Equipe & Usuários</strong> nem <strong>Configurações & Supabase</strong>.
+              </p>
+            </div>
+          </div>
+
+          <!-- Formulário para Adicionar Novo Membro -->
+          <div class="mt-6 rounded-2xl border border-border bg-card/90 p-5 backdrop-blur">
+            <h3 class="text-sm font-extrabold text-white">➕ Adicionar Novo Vendedor ou Administrador</h3>
+            <form id="staff-add-form" class="mt-3 grid gap-3 sm:grid-cols-5 text-xs">
+              <input id="stf-name" type="text" required maxlength="60" placeholder="Nome (ex: Lucas)" class="rounded-xl border border-border bg-background px-3 py-2.5 text-white focus:border-primary focus:outline-none" />
+              <input id="stf-email" type="email" required maxlength="100" placeholder="E-mail de login" class="rounded-xl border border-border bg-background px-3 py-2.5 text-white focus:border-primary focus:outline-none" />
+              <input id="stf-pass" type="password" required maxlength="64" placeholder="Senha inicial (mín. 4)" class="rounded-xl border border-border bg-background px-3 py-2.5 text-white focus:border-primary focus:outline-none" />
+              <select id="stf-role" class="rounded-xl border border-border bg-background px-3 py-2.5 font-bold text-white focus:border-primary focus:outline-none">
+                <option value="seller">Perfil: Vendedor</option>
+                <option value="admin">Perfil: Administrador</option>
+              </select>
+              <button type="submit" class="glow-btn rounded-xl bg-primary py-2.5 font-extrabold text-primary-foreground">
+                Cadastrar Usuário
+              </button>
+            </form>
+          </div>
+
+          <!-- Lista da Equipe -->
+          <div class="mt-5 overflow-x-auto rounded-2xl border border-border bg-card/90 backdrop-blur">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-border bg-background/80 text-[11px] font-extrabold uppercase text-muted-foreground">
+                <tr>
+                  <th class="px-4 py-3.5">Nome</th>
+                  <th class="px-4 py-3.5">E-mail de Acesso</th>
+                  <th class="px-4 py-3.5">Perfil</th>
+                  <th class="px-4 py-3.5 text-right">Alterar Perfil / Senha / Excluir</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/60">
+                ${users
+                  .map((u) => {
+                    const isSelf = session && session.id === u.id;
+                    const isAdm = u.role === "admin";
+                    return `
+                      <tr class="hover:bg-background/40">
+                        <td class="px-4 py-3.5 font-bold text-white">
+                          ${PS.escapeHtml(u.name)}
+                          ${isSelf ? `<span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-300">VOCÊ</span>` : ""}
+                        </td>
+                        <td class="px-4 py-3.5 text-muted-foreground">${PS.escapeHtml(u.email)}</td>
+                        <td class="px-4 py-3.5">
+                          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                            isAdm ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"
+                          }">
+                            ${isAdm ? "Administrador" : "Vendedor"}
+                          </span>
+                        </td>
+                        <td class="px-4 py-3.5 text-right">
+                          <div class="inline-flex items-center gap-1.5">
+                            <select
+                              data-stf-role="${PS.escapeHtml(u.id)}"
+                              ${isSelf ? "disabled" : ""}
+                              class="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                            >
+                              <option value="seller" ${!isAdm ? "selected" : ""}>Vendedor</option>
+                              <option value="admin" ${isAdm ? "selected" : ""}>Administrador</option>
+                            </select>
+                            <button
+                              type="button"
+                              data-stf-pass="${PS.escapeHtml(u.id)}"
+                              data-stf-name="${PS.escapeHtml(u.name)}"
+                              class="rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] font-bold text-white hover:border-primary"
+                            >
+                              🔑 Senha
+                            </button>
+                            ${
+                              isSelf
+                                ? `<button type="button" disabled class="cursor-not-allowed rounded-lg border border-border/40 bg-background/40 px-2.5 py-1.5 text-[11px] text-muted-foreground opacity-40">🗑️</button>`
+                                : `<button
+                                    type="button"
+                                    data-stf-del="${PS.escapeHtml(u.id)}"
+                                    data-stf-name="${PS.escapeHtml(u.name)}"
+                                    class="rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-400 hover:bg-red-500 hover:text-white"
+                                  >
+                                    🗑️ Excluir
+                                  </button>`
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        document.getElementById("staff-add-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            await PS.addStaffUser({
+              name: document.getElementById("stf-name").value,
+              email: document.getElementById("stf-email").value,
+              password: document.getElementById("stf-pass").value,
+              role: document.getElementById("stf-role").value,
+            });
+            showToast("Usuário cadastrado na equipe!");
+            renderActiveTab();
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+
+        container.querySelectorAll("[data-stf-role]").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            try {
+              PS.updateStaffUserRole(sel.getAttribute("data-stf-role"), sel.value);
+              showToast("Perfil atualizado!");
+              renderActiveTab();
+            } catch (err) {
+              alert(err.message);
+              renderActiveTab();
+            }
+          });
+        });
+
+        container.querySelectorAll("[data-stf-pass]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const uid = btn.getAttribute("data-stf-pass");
+            const uname = btn.getAttribute("data-stf-name");
+            openModal(`
+              <h3 class="text-lg font-black text-white">🔑 Redefinir Senha — ${PS.escapeHtml(uname)}</h3>
+              <form id="reset-pass-form" class="mt-4 space-y-3 text-xs">
+                <div>
+                  <label class="block font-bold text-muted-foreground">Nova Senha (mínimo 4 caracteres)</label>
+                  <input id="rp-new-pass" type="password" required minlength="4" maxlength="64" placeholder="Digite a nova senha" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                </div>
+                <button type="submit" class="glow-btn w-full rounded-xl bg-primary py-3 text-sm font-black text-primary-foreground">
+                  Salvar Nova Senha
+                </button>
+              </form>
+            `);
+            document.getElementById("reset-pass-form").addEventListener("submit", async (e) => {
+              e.preventDefault();
+              try {
+                await PS.updateStaffUserPassword(uid, document.getElementById("rp-new-pass").value);
+                closeModal();
+                showToast(`Senha de ${uname} atualizada!`);
+              } catch (err) {
+                alert(err.message);
+              }
+            });
+          });
+        });
+
+        container.querySelectorAll("[data-stf-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const uid = btn.getAttribute("data-stf-del");
+            const uname = btn.getAttribute("data-stf-name");
+            if (!confirm(`Excluir "${uname}" da equipe? Ele perderá o acesso ao painel imediatamente.`)) return;
+            try {
+              PS.deleteStaffUser(uid);
+              showToast(`"${uname}" removido da equipe.`);
+              renderActiveTab();
+            } catch (err) {
+              alert(err.message);
+            }
+          });
+        });
+      }
+
+      // ======================================================================
+      // ABA 5 (EXCLUSIVA ADMIN): CONFIGURAÇÕES DA LOJA & SUPABASE
       // ======================================================================
       function renderSettingsTab(container) {
         const s = PS.getSettings();
