@@ -107,7 +107,7 @@
     </div>
 
     <!-- Header Editorial Limpo -->
-    <header class="sticky top-0 z-40 border-b border-white/[0.07] bg-[#09090c]/80 backdrop-blur-lg">
+    <header class="sticky top-0 z-40 bg-gradient-to-b from-[#09090c]/90 to-[#09090c]/55 backdrop-blur-lg">
       <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6 lg:px-10">
         <a href="#" class="flex items-center gap-3">
           <img src="./assets/phoenix-logo.png" alt="PhoenixStore" class="h-10 w-auto" />
@@ -148,24 +148,24 @@
     </header>
 
     <!-- ==================================================================== -->
-    <!-- HERO FULL-WIDTH ESTILO DOVE (100% DA TELA COM CURVA ORGÂNICA)        -->
+    <!-- HERO FULL-WIDTH MESCLADO (SEM BORDAS DURAS, TRANSIÇÃO SUAVE)         -->
     <!-- ==================================================================== -->
-    <section class="mb-10 w-full overflow-hidden border-b border-white/10 bg-[#0d0d12]/80 backdrop-blur-sm">
-      <div class="grid min-h-[460px] grid-cols-1 lg:min-h-[560px] lg:grid-cols-12">
-        <!-- Lado Esquerdo: Arte Full-Bleed com curva orgânica à direita -->
-        <div class="hero-phoenix-stage relative flex min-h-[280px] items-center justify-center overflow-hidden border-b border-primary/25 bg-gradient-to-br from-[#23140b] via-[#140f12] to-[#0b0b0f] sm:min-h-[340px] lg:col-span-6 lg:min-h-full lg:rounded-r-[140px] lg:border-b-0 lg:border-r">
-          <img
-            src="./assets/bg.jpg"
-            alt=""
-            aria-hidden="true"
-            class="absolute inset-0 h-full w-full object-cover object-center opacity-45"
-          />
+    <section class="relative mb-6 w-full overflow-hidden">
+      <!-- Luz atmosférica contínua mesclada ao fundo da página -->
+      <div
+        class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_70%_at_25%_50%,rgba(249,115,22,0.18),rgba(249,115,22,0.04)_45%,transparent_75%)]"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#09090c]/60 to-transparent"
+        aria-hidden="true"
+      ></div>
+
+      <div class="relative mx-auto grid min-h-[440px] w-full max-w-[1440px] grid-cols-1 lg:min-h-[540px] lg:grid-cols-12">
+        <!-- Lado Esquerdo: Fênix em destaque sobre halo suave sem recortes -->
+        <div class="hero-phoenix-stage relative flex min-h-[260px] items-center justify-center px-6 py-8 sm:min-h-[320px] lg:col-span-6 lg:min-h-full">
           <div
-            class="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#0b0b0f]/75 via-transparent to-primary/15"
-            aria-hidden="true"
-          ></div>
-          <div
-            class="pointer-events-none absolute h-64 w-64 rounded-full bg-primary/25 blur-[90px] sm:h-80 sm:w-80"
+            class="pointer-events-none absolute h-64 w-64 rounded-full bg-primary/20 blur-[100px] sm:h-80 sm:w-80"
             aria-hidden="true"
           ></div>
           <img
