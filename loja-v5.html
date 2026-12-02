@@ -12,7 +12,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PhoenixStore" />
     <meta property="og:title" content="PhoenixStore — Path of Exile Currency, Itens & Services" />
-    <meta property="og:description" content="Compre Divine Orbs, Exalted Orbs, Chaos Orbs, Itens e Services de Leveling para Path of Exile 1 e Path of Exile 2 com entrega imediata e 5% OFF no PIX." />
+    <meta property="og:description" content="Compre Divine Orbs, Exalted Orbs, Chaos Orbs, Itens e Services de Leveling para Path of Exile 1 e Path of Exile 2 com entrega imediata na PhoenixStore." />
     <meta property="og:url" content="https://djkurohige01.github.io/phoenix-currency-store/" />
     <meta property="og:image" content="https://djkurohige01.github.io/phoenix-currency-store/assets/phoenix-bird.png" />
     <meta property="og:image:secure_url" content="https://djkurohige01.github.io/phoenix-currency-store/assets/phoenix-bird.png" />
@@ -20,7 +20,7 @@
     <meta property="og:image:alt" content="PhoenixStore — Path of Exile Currency, Itens & Services" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="PhoenixStore — Path of Exile Currency, Itens & Services" />
-    <meta name="twitter:description" content="Compre Divine Orbs, Exalted Orbs, Chaos Orbs, Itens e Services de Leveling para Path of Exile 1 e Path of Exile 2 com entrega imediata e 5% OFF no PIX." />
+    <meta name="twitter:description" content="Compre Divine Orbs, Exalted Orbs, Chaos Orbs, Itens e Services de Leveling para Path of Exile 1 e Path of Exile 2 com entrega imediata na PhoenixStore." />
     <meta name="twitter:image" content="https://djkurohige01.github.io/phoenix-currency-store/assets/phoenix-bird.png" />
     <link rel="icon" href="./assets/favicon.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -200,7 +200,7 @@
           </h1>
 
           <p class="mt-5 max-w-xl text-base leading-relaxed text-zinc-300 sm:text-lg xl:text-xl">
-            Currency original, Uniques de endgame e serviços de Leveling para PoE 1 e PoE 2. Monte seu pedido e finalize direto pelo WhatsApp com <strong class="text-white">5% OFF no PIX</strong>.
+            Currency original, Uniques de endgame e serviços de Leveling para PoE 1 e PoE 2. Monte seu pedido e finalize direto pelo WhatsApp<span id="hero-pix-promo"> com <strong class="text-white"><span id="hero-pix-pct">5</span>% OFF no PIX</strong></span>.
           </p>
 
           <div class="mt-8 flex flex-wrap items-center justify-center gap-3.5">
@@ -402,7 +402,7 @@
               </h3>
             </div>
             <p class="mt-4 text-sm leading-relaxed text-zinc-300 sm:text-base">
-              Aceitamos <strong class="text-emerald-400">PIX com 5% de desconto automático</strong>, Cartão de Crédito e Cripto (USDT).
+              Aceitamos <strong id="faq-pix-label" class="text-emerald-400">PIX com 5% de desconto automático</strong>, Cartão de Crédito e Cripto (USDT).
             </p>
             <ol class="mt-3 space-y-1.5 text-xs leading-relaxed text-zinc-400 sm:text-sm">
               <li><strong class="text-white">1.</strong> Escolha o jogo, a liga e adicione os itens no pedido.</li>
@@ -530,7 +530,7 @@
               id="checkout-payment"
               class="mt-1.5 w-full rounded-xl border border-white/10 bg-[#15151a] px-3.5 py-2.5 text-sm text-white focus:border-primary/60 focus:outline-none"
             >
-              <option value="PIX (5% OFF)">PIX — 5% de Desconto Automático</option>
+              <option id="checkout-payment-pix-opt" value="PIX (5% OFF)">PIX — 5% de Desconto Automático</option>
               <option value="Cartão de Crédito">Cartão de Crédito</option>
               <option value="Cripto (USDT / Binance)">Cripto (USDT / Binance)</option>
             </select>
@@ -670,6 +670,40 @@
 
       function formatBRL(v) {
         return (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function getEffectivePixPercent() {
+        if (STORE.settings && STORE.settings.pixDiscountEnabled === false) return 0;
+        return Math.min(50, Math.max(0, Number(STORE.settings?.pixDiscountPercent ?? 5) || 0));
+      }
+
+      function applyPixUi() {
+        const pixPct = getEffectivePixPercent();
+        const heroPromo = document.getElementById("hero-pix-promo");
+        const heroPct = document.getElementById("hero-pix-pct");
+        const faqPix = document.getElementById("faq-pix-label");
+        const pixOpt = document.getElementById("checkout-payment-pix-opt");
+
+        if (heroPromo) {
+          if (pixPct > 0) {
+            heroPromo.classList.remove("hidden");
+            if (heroPct) heroPct.textContent = pixPct;
+          } else {
+            heroPromo.classList.add("hidden");
+          }
+        }
+        if (faqPix) {
+          faqPix.textContent = pixPct > 0 ? `PIX com ${pixPct}% de desconto automático` : "PIX";
+        }
+        if (pixOpt) {
+          if (pixPct > 0) {
+            pixOpt.value = `PIX (${pixPct}% OFF)`;
+            pixOpt.textContent = `PIX — ${pixPct}% de Desconto Automático`;
+          } else {
+            pixOpt.value = "PIX";
+            pixOpt.textContent = "PIX";
+          }
+        }
       }
 
       function renderGameTabs() {
@@ -814,12 +848,13 @@
           cyan: "from-cyan-400/20 via-cyan-400/5 to-transparent",
         };
 
+        const pixPct = getEffectivePixPercent();
         grid.innerHTML = filtered
           .map((p) => {
             const qty = state.quantities[p.id] || p.minQty || 1;
             const isConsult = !p.pricePerUnit || p.pricePerUnit <= 0;
             const totalStd = isConsult ? 0 : p.pricePerUnit * qty;
-            const totalPix = totalStd * (1 - (STORE.settings.pixDiscountPercent || 5) / 100);
+            const totalPix = totalStd * (1 - pixPct / 100);
             const iconSrc = p.iconFile ? `./assets/icons/${p.iconFile}` : p.imageUrl || "./assets/favicon.png";
             const fallback = p.imageUrl || iconSrc;
             const stageBg = glowMap[p.rarityColor] || glowMap.orange;
@@ -902,8 +937,10 @@
                         ${
                           isConsult
                             ? `<p class="text-base font-bold text-white">Sob Consulta</p>`
-                            : `<p class="text-xl font-extrabold text-white tabular-nums">${formatBRL(totalPix)}</p>
-                               <p class="text-[10px] text-zinc-500 tabular-nums">no PIX <span class="line-through">${formatBRL(totalStd)}</span></p>`
+                            : pixPct > 0
+                              ? `<p class="text-xl font-extrabold text-white tabular-nums">${formatBRL(totalPix)}</p>
+                                 <p class="text-[10px] text-zinc-500 tabular-nums">no PIX (${pixPct}% OFF) <span class="line-through">${formatBRL(totalStd)}</span></p>`
+                              : `<p class="text-xl font-extrabold text-white tabular-nums">${formatBRL(totalStd)}</p>`
                         }
                       </div>
                     </div>
@@ -1004,7 +1041,7 @@
           if (res.valid) {
             state.appliedCoupon = res.coupon;
             const cpnDesc = res.coupon.type === "fixed" ? `${formatBRL(res.coupon.value)} OFF` : `${res.coupon.value}% OFF`;
-            const pixNote = paymentValue.includes("PIX") ? " • PIX desconsiderado" : "";
+            const pixNote = paymentValue.includes("PIX") && getEffectivePixPercent() > 0 ? " • PIX desconsiderado" : "";
             if (couponBadge && couponBadgeText) {
               couponBadgeText.textContent = `🎟️ ${res.coupon.code} (${cpnDesc})${pixNote}`;
               couponBadge.classList.remove("hidden");
@@ -1040,7 +1077,7 @@
           couponBadge.classList.remove("flex");
         }
 
-        const pixPct = STORE.settings.pixDiscountPercent || 5;
+        const pixPct = getEffectivePixPercent();
         if (paymentValue.includes("PIX") && pixPct > 0) {
           return {
             mode: "pix",
@@ -1163,7 +1200,7 @@
         const disc = getActiveDiscount(subtotal, payment);
         const finalTotal = Math.max(0, subtotal - disc.amount);
         const paymentDisplay =
-          disc.mode === "coupon" && payment.includes("PIX")
+          disc.mode === "coupon" && payment.includes("PIX") && getEffectivePixPercent() > 0
             ? "PIX (Cupom aplicado — desconto PIX desconsiderado)"
             : payment;
 
@@ -1415,6 +1452,7 @@
       }
 
       function renderAll() {
+        applyPixUi();
         renderGameTabs();
         renderLeagueSelect();
         renderCategoryTabs();

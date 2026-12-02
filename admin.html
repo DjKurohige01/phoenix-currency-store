@@ -1309,14 +1309,63 @@
       function renderPromosTab(container) {
         const popup = PS.getPromoPopup();
         const coupons = PS.getCoupons();
+        const settings = PS.getSettings();
+        const pixEnabled = settings.pixDiscountEnabled !== false;
+        const pixPct = settings.pixDiscountPercent ?? 5;
         let currentImageData = popup.imageData || "";
 
         container.innerHTML = `
           <div>
-            <h2 class="text-2xl font-black text-white">Pop-up de Desconto & Cupons</h2>
+            <h2 class="text-2xl font-black text-white">Pop-up de Desconto, PIX & Cupons</h2>
             <p class="mt-1 text-xs text-muted-foreground">
-              Envie a imagem promocional que aparece ao abrir a loja e gerencie códigos de desconto exclusivos.
+              Ative ou desative o desconto automático no PIX, envie a imagem promocional do pop-up e gerencie cupons de desconto.
             </p>
+          </div>
+
+          <!-- Controle do Desconto Automático no PIX -->
+          <div class="mt-6 rounded-2xl border border-border bg-card/90 p-5 backdrop-blur">
+            <form id="adm-promo-pix-form" class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h3 class="text-base font-black text-white">💸 Desconto Automático no PIX</h3>
+                  <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                    pixEnabled && Number(pixPct) > 0
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : "bg-zinc-700/60 text-zinc-400"
+                  }">
+                    ${pixEnabled && Number(pixPct) > 0 ? `ATIVO (${pixPct}% OFF)` : "DESATIVADO — oculto na loja"}
+                  </span>
+                </div>
+                <p class="mt-1 text-xs text-muted-foreground">
+                  Quando desativado, nenhuma menção a desconto no PIX aparece na loja (banner, cards, FAQ ou carrinho).
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-3.5 py-2.5 font-bold text-white">
+                  <input id="promo-pix-enabled" type="checkbox" ${pixEnabled ? "checked" : ""} class="h-4 w-4 accent-orange-500" />
+                  <span>Ativar desconto PIX</span>
+                </label>
+
+                <div class="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-1.5">
+                  <span class="font-bold text-muted-foreground">% Desconto:</span>
+                  <input
+                    id="promo-pix-pct"
+                    type="number"
+                    min="1"
+                    max="50"
+                    step="1"
+                    value="${pixPct}"
+                    ${pixEnabled ? "" : "disabled"}
+                    class="w-16 bg-transparent py-1 text-center font-extrabold text-white focus:outline-none disabled:opacity-40"
+                  />
+                </div>
+
+                <button type="submit" class="glow-btn rounded-xl bg-primary px-5 py-2.5 text-xs font-black text-primary-foreground">
+                  Salvar Desconto PIX
+                </button>
+              </div>
+            </form>
           </div>
 
           <div class="mt-6 grid gap-6 lg:grid-cols-2">
@@ -1511,6 +1560,24 @@
         const infoEl = document.getElementById("pop-image-info");
         const urlInput = document.getElementById("pop-image-url");
         const fileInput = document.getElementById("pop-image-file");
+
+        const promoPixToggle = document.getElementById("promo-pix-enabled");
+        const promoPixInput = document.getElementById("promo-pix-pct");
+        promoPixToggle?.addEventListener("change", () => {
+          promoPixInput.disabled = !promoPixToggle.checked;
+        });
+        document.getElementById("adm-promo-pix-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const enabled = promoPixToggle.checked;
+          const pct = Math.min(50, Math.max(0, Number(promoPixInput.value) || 0));
+          PS.saveSettings({
+            ...PS.getSettings(),
+            pixDiscountEnabled: enabled,
+            pixDiscountPercent: pct,
+          });
+          showToast(enabled && pct > 0 ? `Desconto PIX ativado (${pct}% OFF)!` : "Desconto PIX desativado e oculto na loja!");
+          renderActiveTab();
+        });
 
         function setPreview(src, label) {
           currentImageData = src || "";
@@ -1866,10 +1933,16 @@
                   <label class="block font-bold text-muted-foreground">Link do Discord Oficial</label>
                   <input id="cfg-discord" type="url" maxlength="200" value="${PS.escapeHtml(s.discordUrl)}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label class="block font-bold text-muted-foreground">Desconto PIX (%)</label>
-                    <input id="cfg-pix" type="number" min="0" max="50" value="${s.pixDiscountPercent ?? 5}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+                    <label class="flex items-center justify-between font-bold text-muted-foreground">
+                      <span>Desconto PIX (%)</span>
+                      <label class="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-white">
+                        <input id="cfg-pix-enabled" type="checkbox" ${s.pixDiscountEnabled !== false ? "checked" : ""} class="h-3.5 w-3.5 accent-orange-500" />
+                        <span>Ativo</span>
+                      </label>
+                    </label>
+                    <input id="cfg-pix" type="number" min="0" max="50" value="${s.pixDiscountPercent ?? 5}" ${s.pixDiscountEnabled !== false ? "" : "disabled"} class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white disabled:opacity-40" />
                   </div>
                   <div>
                     <label class="block font-bold text-muted-foreground">Prazo Médio Entrega</label>
@@ -1914,12 +1987,19 @@
           </div>
         `;
 
+        const cfgPixToggle = document.getElementById("cfg-pix-enabled");
+        const cfgPixInput = document.getElementById("cfg-pix");
+        cfgPixToggle?.addEventListener("change", () => {
+          cfgPixInput.disabled = !cfgPixToggle.checked;
+        });
+
         document.getElementById("adm-settings-form").addEventListener("submit", (e) => {
           e.preventDefault();
           PS.saveSettings({
             whatsappNumber: document.getElementById("cfg-whats").value,
             discordUrl: document.getElementById("cfg-discord").value,
-            pixDiscountPercent: document.getElementById("cfg-pix").value,
+            pixDiscountEnabled: cfgPixToggle ? cfgPixToggle.checked : true,
+            pixDiscountPercent: cfgPixInput.value,
             averageDeliveryTime: document.getElementById("cfg-time").value,
           });
           showToast("Configurações da loja atualizadas!");

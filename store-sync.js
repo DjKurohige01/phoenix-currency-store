@@ -204,24 +204,44 @@
   }
 
   function getSettings() {
-    const base = getBaseData().settings || {
+    const base = {
       storeName: "PhoenixStore",
       whatsappNumber: "554788881427",
       discordUrl: "https://discord.gg/phoenixstore",
+      pixDiscountEnabled: true,
       pixDiscountPercent: 5,
       averageDeliveryTime: "5 a 15 minutos",
+      ...(getBaseData().settings || {}),
     };
     const saved = safeJson(localStorage.getItem(KEYS.SETTINGS), {});
-    return { ...base, ...saved };
+    const merged = { ...base, ...saved };
+    merged.pixDiscountEnabled = merged.pixDiscountEnabled !== false;
+    return merged;
+  }
+
+  function getEffectivePixDiscountPercent(settings) {
+    const s = settings || getSettings();
+    if (s.pixDiscountEnabled === false) return 0;
+    return Math.min(50, Math.max(0, Number(s.pixDiscountPercent ?? 5) || 0));
   }
 
   function saveSettings(newSettings) {
+    const current = getSettings();
     const clean = {
-      storeName: sanitizeText(newSettings.storeName || "PhoenixStore", 60),
-      whatsappNumber: sanitizeText(newSettings.whatsappNumber || "554788881427", 25).replace(/\D/g, "") || "554788881427",
-      discordUrl: sanitizeText(newSettings.discordUrl || "https://discord.gg/phoenixstore", 200),
-      pixDiscountPercent: Math.min(50, Math.max(0, Number(newSettings.pixDiscountPercent) || 0)),
-      averageDeliveryTime: sanitizeText(newSettings.averageDeliveryTime || "5 a 15 minutos", 60),
+      storeName: sanitizeText(newSettings.storeName ?? current.storeName ?? "PhoenixStore", 60),
+      whatsappNumber:
+        sanitizeText(newSettings.whatsappNumber ?? current.whatsappNumber ?? "554788881427", 25).replace(/\D/g, "") ||
+        "554788881427",
+      discordUrl: sanitizeText(newSettings.discordUrl ?? current.discordUrl ?? "https://discord.gg/phoenixstore", 200),
+      pixDiscountEnabled:
+        newSettings.pixDiscountEnabled !== undefined
+          ? Boolean(newSettings.pixDiscountEnabled)
+          : current.pixDiscountEnabled !== false,
+      pixDiscountPercent: Math.min(
+        50,
+        Math.max(0, Number(newSettings.pixDiscountPercent ?? current.pixDiscountPercent ?? 5) || 0)
+      ),
+      averageDeliveryTime: sanitizeText(newSettings.averageDeliveryTime ?? current.averageDeliveryTime ?? "5 a 15 minutos", 60),
     };
     localStorage.setItem(KEYS.SETTINGS, JSON.stringify(clean));
     const sb = getSupabase();
@@ -703,7 +723,7 @@
       : [1, 5, 10];
     const highlights = Array.isArray(prodObj.highlights)
       ? prodObj.highlights.map((h) => sanitizeText(h, 140)).filter(Boolean)
-      : ["Entrega rápida direto no seu Hideout", "Desconto automático de 5% no PIX"];
+      : ["Entrega rápida direto no seu Hideout", "Trade face-to-face seguro no Hideout"];
 
     const cleanProd = {
       id: cleanId,
@@ -828,9 +848,9 @@
     if (list.length === 0) return null;
 
     const cleanIgn = sanitizeText(ign || "Informará no WhatsApp", 60);
-    const cleanPay = sanitizeText(payment || "PIX (5% OFF)", 60);
+    const cleanPay = sanitizeText(payment || "PIX", 60);
     const isPix = cleanPay.includes("PIX");
-    const discountPct = Number(settings?.pixDiscountPercent ?? 5);
+    const discountPct = getEffectivePixDiscountPercent(settings || getSettings());
 
     let subtotal = 0;
     let hasConsult = false;
@@ -866,7 +886,7 @@
         couponCheck.coupon.type === "fixed"
           ? `R$ ${couponCheck.coupon.value.toFixed(2)} OFF`
           : `${couponCheck.coupon.value}% OFF`;
-    } else if (isPix) {
+    } else if (isPix && discountPct > 0) {
       discount = Number((subtotal * (discountPct / 100)).toFixed(2));
     }
 
@@ -1320,6 +1340,7 @@
     escapeHtml,
     getSettings,
     saveSettings,
+    getEffectivePixDiscountPercent,
     getPromoPopup,
     savePromoPopup,
     getCoupons,
