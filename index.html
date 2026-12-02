@@ -286,6 +286,7 @@
                 <input
                   id="product-search"
                   type="text"
+                  maxlength="80"
                   placeholder="Ex: Divine, Exalted, Boost..."
                   class="w-full rounded-xl border border-border bg-background/90 py-3 pl-10 pr-4 text-sm text-white placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                 />
@@ -535,6 +536,7 @@
             <input
               id="checkout-ign"
               type="text"
+              maxlength="60"
               placeholder="Ex: PhoenixRanger_PoE"
               class="mt-1.5 w-full rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm text-white placeholder:text-muted-foreground focus:border-primary focus:outline-none"
             />
@@ -602,11 +604,8 @@
       <span id="toast-message">Adicionado ao carrinho!</span>
     </div>
 
-    <!-- Carrega o SDK do Supabase e os módulos de configuração, backend (3 perfis + RLS) e painéis -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Carrega o arquivo externo de configuração (se existir na pasta) -->
     <script src="./catalog-config.js"></script>
-    <script src="./phoenix-backend.js"></script>
-    <script src="./phoenix-panels.js"></script>
 
     <!-- Lógica da Loja (Modular para adicionar mais Jogos, Currency, Itens e Services) -->
     <script>
