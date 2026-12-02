@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="pt-BR" class="dark scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PhoenixStore — Market de Currency, Itens & Boost (PoE 1 & PoE 2)</title>
+    <meta
+      name="description"
+      content="Compre Divine Orbs, Exalted Orbs, Chaos Orbs, Itens e Services de Leveling/Carry para Path of Exile 1 e Path of Exile 2 com entrega imediata na PhoenixStore."
+    />
+    <link rel="icon" href="./assets/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+      tailwind.config = {
+        darkMode: ["class"],
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "system-ui", "sans-serif"],
+              display: ["Rajdhani", "Inter", "sans-serif"],
+            },
+            colors: {
+              background: "#09090c",
+              surface: "#111217",
+              surface2: "#171920",
+              primary: "#f97316",
+              "primary-hover": "#ea580c",
+              "muted-foreground": "#9ca3af",
+              border: "rgba(255,255,255,0.08)",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background-color: #09090c;
+        color: #f4f4f5;
+        font-family: "Inter", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+      .product-row-card {
+        background: rgba(17, 18, 23, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+      }
+      .product-row-card:hover {
+        border-color: rgba(249, 115, 22, 0.45);
+        background: rgba(22, 24, 31, 0.96);
+      }
+      .faq-content {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.22s ease-out;
+      }
+      .faq-item.open .faq-content {
+        grid-template-rows: 1fr;
+      }
+      .faq-item.open .faq-chevron {
+        transform: rotate(180deg);
+      }
+      input[type="number"]::-webkit-inner-spin-button,
+      input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield;
+      }
+    </style>
+  </head>
+  <body class="relative isolate min-h-screen overflow-x-hidden">
+    <!-- Background PhoenixStore Preservado com Overlay Limpo -->
+    <div class="fixed inset-0 -z-10 bg-[#09090c]" aria-hidden="true">
+      <img src="./assets/bg.jpg" alt="" class="h-full w-full object-cover object-center opacity-75" />
+      <div class="absolute inset-0 bg-gradient-to-b from-[#09090c]/85 via-[#09090c]/80 to-[#09090c]/95"></div>
+    </div>
+
+    <!-- Header Compacto de Marketplace -->
+    <header class="sticky top-0 z-40 border-b border-white/10 bg-[#09090c]/90 backdrop-blur-md">
+      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div class="flex items-center gap-6">
+          <a href="#" class="flex items-center gap-2.5">
+            <img src="./assets/phoenix-logo.png" alt="PhoenixStore" class="h-9 w-auto" />
+            <span class="hidden border-l border-white/15 pl-2.5 font-display text-sm font-bold uppercase tracking-wider text-zinc-400 sm:inline-block">
+              Market & Boost
+            </span>
+          </a>
+
+          <nav class="hidden items-center gap-6 text-[13px] font-medium text-zinc-400 md:flex">
+            <a href="#vitrine" data-nav-cat="currency" class="transition-colors hover:text-white">Currency</a>
+            <a href="#vitrine" data-nav-cat="services" class="transition-colors hover:text-white">Services & Boost</a>
+            <a href="#vitrine" data-nav-cat="items" class="transition-colors hover:text-white">Itens & Builds</a>
+            <a href="#como-funciona" class="transition-colors hover:text-white">Como Receber</a>
+            <a href="#faq" class="transition-colors hover:text-white">Dúvidas</a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <a
+            href="https://discord.gg/phoenixstore"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-semibold text-zinc-300 transition-colors hover:border-primary/50 hover:text-white sm:inline-flex"
+          >
+            <i data-lucide="message-circle" class="h-3.5 w-3.5 text-primary"></i>
+            <span>Discord</span>
+          </a>
+
+          <a
+            href="https://wa.me/554788881427"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-semibold text-zinc-300 transition-colors hover:border-emerald-500/50 hover:text-white sm:inline-flex"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span>WhatsApp</span>
+          </a>
+
+          <!-- Botão do Carrinho para Mobile/Tablet -->
+          <button
+            id="mobile-cart-trigger"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-hover lg:hidden"
+          >
+            <i data-lucide="shopping-cart" class="h-4 w-4"></i>
+            <span>Pedido</span>
+            <span
+              id="mobile-cart-badge"
+              class="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-black/40 px-1.5 text-[11px] font-bold tabular-nums"
+            >
+              0
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Faixa Superior Editorial Compacta (Direto ao Ponto) -->
+    <section class="border-b border-white/[0.06] bg-black/30">
+      <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-primary">
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              <span class="uppercase tracking-wider font-display">Estoque Próprio • Atendimento Online</span>
+            </div>
+            <h1 class="mt-1 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Currency, Itens & Services <span class="text-primary">Path of Exile 1 & 2</span>
+            </h1>
+            <p class="mt-1 text-sm text-zinc-400">
+              Monte seu pedido abaixo e finalize direto no WhatsApp com entrega face-a-face no seu Hideout.
+            </p>
+          </div>
+
+          <!-- 4 Métricas Discretas em Linha -->
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-300">
+            <div class="flex items-center gap-2">
+              <i data-lucide="clock" class="h-4 w-4 text-primary"></i>
+              <span>Entrega em <strong class="text-white">5–15 min</strong></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <i data-lucide="shield-check" class="h-4 w-4 text-primary"></i>
+              <span>Trade <strong class="text-white">face-to-face</strong></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <i data-lucide="percent" class="h-4 w-4 text-emerald-400"></i>
+              <span><strong class="text-emerald-400">5% OFF</strong> no PIX</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- VITRINE PRINCIPAL EM 2 COLUNAS (8 COLS CATÁLOGO | 4 COLS CHECKOUT)   -->
+    <!-- ==================================================================== -->
+    <main id="vitrine" class="mx-auto max-w-7xl px-4 py-7 sm:px-6">
+      <div class="grid gap-7 lg:grid-cols-12 lg:items-start">
+        <!-- COLUNA ESQUERDA: SELETOR DE JOGO, FILTROS E PRODUTOS (8 COLS) -->
+        <div class="space-y-5 lg:col-span-8">
+          <!-- 1. Barra de Jogos -->
+          <div id="game-tabs-container" class="grid grid-cols-2 gap-2.5 sm:grid-cols-4"></div>
+
+          <!-- 2. Barra Unificada de Categorias, Liga e Busca -->
+          <div class="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#111217]/95 p-3.5 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+            <!-- Categorias -->
+            <div id="category-tabs-container" class="flex flex-wrap gap-1.5"></div>
+
+            <!-- Liga + Busca -->
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div class="relative">
+                <select
+                  id="league-select"
+                  class="w-full appearance-none rounded-lg border border-white/10 bg-[#09090c] py-2 pl-3 pr-8 text-xs font-semibold text-white focus:border-primary focus:outline-none sm:w-48"
+                ></select>
+                <i data-lucide="chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"></i>
+              </div>
+
+              <div class="relative">
+                <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"></i>
+                <input
+                  id="product-search"
+                  type="text"
+                  maxlength="80"
+                  placeholder="Filtrar item..."
+                  class="w-full rounded-lg border border-white/10 bg-[#09090c] py-2 pl-8 pr-3 text-xs text-white placeholder:text-zinc-500 focus:border-primary focus:outline-none sm:w-44"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Grid de Produtos (Cards Densos e Limpos) -->
+          <div id="products-grid" class="grid gap-3.5 sm:grid-cols-2"></div>
+
+          <!-- Barra de Cotação Sob Medida -->
+          <div class="flex flex-col items-start justify-between gap-4 rounded-xl border border-white/10 bg-[#111217]/90 p-5 sm:flex-row sm:items-center">
+            <div>
+              <h2 class="font-display text-lg font-bold text-white">
+                Precisa de um item específico, build pronta ou pacote no atacado?
+              </h2>
+              <p class="text-xs text-zinc-400">
+                Chame direto nossa equipe para cotação na hora de Uniques T0, Mirrors ou Boosts personalizados.
+              </p>
+            </div>
+            <div class="flex shrink-0 gap-2">
+              <a
+                href="https://wa.me/554788881427?text=Ol%C3%A1!%20Gostaria%20de%20fazer%20uma%20cota%C3%A7%C3%A3o%20personalizada%20na%20PhoenixStore."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-primary-hover"
+              >
+                <i data-lucide="phone-call" class="h-3.5 w-3.5"></i> Cotar no WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUNA DIREITA: RESUMO DO PEDIDO FIXO NO DESKTOP / DRAWER NO MOBILE (4 COLS) -->
+        <div
+          id="cart-backdrop"
+          class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm lg:hidden"
+        ></div>
+
+        <aside
+          id="checkout-sidebar"
+          class="fixed right-0 top-0 z-50 flex h-full w-full max-w-md translate-x-full flex-col border-l border-white/10 bg-[#111217] transition-transform duration-200 lg:sticky lg:top-20 lg:z-10 lg:h-auto lg:max-w-none lg:translate-x-0 lg:rounded-xl lg:border lg:border-white/10 lg:bg-[#111217]/95 lg:backdrop-blur lg:col-span-4"
+        >
+          <!-- Cabeçalho do Pedido -->
+          <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="shopping-bag" class="h-4 w-4 text-primary"></i>
+              <h2 class="font-display text-lg font-bold text-white">Seu Pedido</h2>
+              <span
+                id="sidebar-cart-count"
+                class="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-bold text-zinc-300 tabular-nums"
+              >
+                0 itens
+              </span>
+            </div>
+            <button
+              id="close-mobile-cart-btn"
+              type="button"
+              class="rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:text-white lg:hidden"
+            >
+              <i data-lucide="x" class="h-4 w-4"></i>
+            </button>
+          </div>
+
+          <!-- Lista de Itens -->
+          <div id="cart-items-list" class="max-h-[280px] flex-1 space-y-2.5 overflow-y-auto px-5 py-4 lg:max-h-[300px]"></div>
+
+          <!-- Dados de Entrega + Pagamento + Totais -->
+          <div class="border-t border-white/10 bg-[#0d0e12]/90 px-5 py-4 lg:rounded-b-xl">
+            <div class="space-y-3">
+              <div>
+                <label for="checkout-ign" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Nick do Personagem (IGN) <span class="text-primary">*</span>
+                </label>
+                <input
+                  id="checkout-ign"
+                  type="text"
+                  maxlength="60"
+                  placeholder="Ex: PhoenixRanger_PoE"
+                  class="mt-1 w-full rounded-lg border border-white/10 bg-[#09090c] px-3 py-2 text-xs text-white placeholder:text-zinc-600 focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Forma de Pagamento
+                </label>
+                <div id="payment-pills-container" class="mt-1.5 grid grid-cols-3 gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Resumo Financeiro -->
+            <div class="mt-4 space-y-1.5 rounded-lg border border-white/10 bg-[#09090c]/80 p-3 text-xs">
+              <div class="flex justify-between text-zinc-400">
+                <span>Subtotal</span>
+                <span id="cart-subtotal-label" class="tabular-nums">R$ 0,00</span>
+              </div>
+              <div id="cart-discount-row" class="flex justify-between text-emerald-400 font-medium">
+                <span>Desconto PIX (5%)</span>
+                <span id="cart-discount-label" class="tabular-nums">- R$ 0,00</span>
+              </div>
+              <div class="flex items-baseline justify-between border-t border-white/10 pt-2">
+                <span class="font-bold text-white">Total a Pagar</span>
+                <span id="cart-total-label" class="text-lg font-extrabold text-primary tabular-nums">R$ 0,00</span>
+              </div>
+            </div>
+
+            <!-- Botões Finais -->
+            <div class="mt-3.5 space-y-2">
+              <button
+                id="checkout-whatsapp-btn"
+                type="button"
+                class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-primary-hover"
+              >
+                <i data-lucide="phone-call" class="h-4 w-4"></i>
+                <span>Finalizar Pedido no WhatsApp</span>
+              </button>
+              <button
+                id="checkout-discord-btn"
+                type="button"
+                class="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-primary/50 hover:text-white"
+              >
+                <i data-lucide="copy" class="h-3.5 w-3.5 text-primary"></i>
+                <span>Copiar Pedido & Abrir Discord</span>
+              </button>
+            </div>
+
+            <p class="mt-3 text-center text-[11px] text-zinc-500">
+              Dica de segurança: coloque sempre <strong class="text-zinc-300">1 item Raro amarelo</strong> na troca in-game.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ==================================================================== -->
+    <!-- COMO RECEBER (TIMELINE LIMPA SEM CAIXAS PESADAS)                     -->
+    <!-- ==================================================================== -->
+    <section id="como-funciona" class="scroll-mt-20 border-t border-white/10 bg-black/30 py-14">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6">
+        <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+          <div>
+            <span class="font-display text-xs font-bold uppercase tracking-widest text-primary">Processo de Entrega</span>
+            <h2 class="font-display text-2xl font-bold text-white sm:text-3xl">Como funciona o recebimento no Hideout</h2>
+          </div>
+          <span class="text-xs text-zinc-400">Simples, direto e sem cadastro obrigatório</span>
+        </div>
+
+        <div class="mt-8 grid gap-6 border-t border-white/10 pt-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="space-y-1.5">
+            <span class="font-display text-sm font-bold text-primary">01 / MONTE O PEDIDO</span>
+            <h3 class="text-sm font-bold text-white">Escolha jogo, liga e quantidade</h3>
+            <p class="text-xs leading-relaxed text-zinc-400">Adicione Divine Orbs, Exalteds, Itens ou Services no seu carrinho ao lado.</p>
+          </div>
+          <div class="space-y-1.5">
+            <span class="font-display text-sm font-bold text-primary">02 / ENVIE NO WHATSAPP</span>
+            <h3 class="text-sm font-bold text-white">Informe seu IGN e clique em finalizar</h3>
+            <p class="text-xs leading-relaxed text-zinc-400">O pedido vai formatado com código único direto para o nosso atendimento.</p>
+          </div>
+          <div class="space-y-1.5">
+            <span class="font-display text-sm font-bold text-primary">03 / PAGAMENTO RÁPIDO</span>
+            <h3 class="text-sm font-bold text-white">PIX (5% OFF), Cartão ou USDT</h3>
+            <p class="text-xs leading-relaxed text-zinc-400">Confirmamos o estoque na hora e enviamos a chave para compensação imediata.</p>
+          </div>
+          <div class="space-y-1.5">
+            <span class="font-display text-sm font-bold text-primary">04 / TRADE NO HIDEOUT</span>
+            <h3 class="text-sm font-bold text-white">Entrega em 5 a 15 minutos</h3>
+            <p class="text-xs leading-relaxed text-zinc-400">Mandamos party in-game. Coloque 1 item Raro qualquer na janela para segurança mútua.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- FAQ MINIMALISTA                                                      -->
+    <!-- ==================================================================== -->
+    <section id="faq" class="scroll-mt-20 border-t border-white/10 py-14">
+      <div class="mx-auto max-w-4xl px-4 sm:px-6">
+        <h2 class="font-display text-2xl font-bold text-white sm:text-3xl">Dúvidas Frequentes</h2>
+        <div id="faq-list" class="mt-6 divide-y divide-white/10 border-y border-white/10">
+          <div class="faq-item open">
+            <button type="button" class="faq-trigger flex w-full items-center justify-between gap-4 py-4 text-left text-sm font-semibold text-white">
+              <span>Qual o prazo de entrega das Currencies?</span>
+              <i data-lucide="chevron-down" class="faq-chevron h-4 w-4 shrink-0 text-primary transition-transform duration-200"></i>
+            </button>
+            <div class="faq-content">
+              <div class="overflow-hidden">
+                <p class="pb-4 text-xs leading-relaxed text-zinc-400">
+                  Após a confirmação do pagamento no WhatsApp, a entrega ocorre em média de <strong class="text-white">5 a 15 minutos</strong> direto no seu Hideout.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger flex w-full items-center justify-between gap-4 py-4 text-left text-sm font-semibold text-white">
+              <span>Como deixar o trade seguro para minha conta?</span>
+              <i data-lucide="chevron-down" class="faq-chevron h-4 w-4 shrink-0 text-primary transition-transform duration-200"></i>
+            </button>
+            <div class="faq-content">
+              <div class="overflow-hidden">
+                <p class="pb-4 text-xs leading-relaxed text-zinc-400">
+                  Nunca aceite troca com a janela vazia: coloque sempre <strong class="text-white">1 equipamento Raro (amarelo) ou Unique barato</strong> na sua janela de trade e não comente sobre compras no chat dentro do jogo.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger flex w-full items-center justify-between gap-4 py-4 text-left text-sm font-semibold text-white">
+              <span>Como funcionam os Services de Leveling e Ascendancy Carry?</span>
+              <i data-lucide="chevron-down" class="faq-chevron h-4 w-4 shrink-0 text-primary transition-transform duration-200"></i>
+            </button>
+            <div class="faq-content">
+              <div class="overflow-hidden">
+                <p class="pb-4 text-xs leading-relaxed text-zinc-400">
+                  A maioria dos serviços é feita em <strong class="text-white">Self-Play</strong>: você entra na party com o seu próprio personagem e acompanha o carry em segurança. Também fazemos Piloted sob consulta.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rodapé -->
+    <footer class="border-t border-white/10 bg-[#09090c]/95 py-8">
+      <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-xs text-zinc-500 sm:flex-row sm:px-6">
+        <div class="flex items-center gap-3">
+          <img src="./assets/phoenix-logo.png" alt="PhoenixStore" class="h-8 w-auto" />
+          <span>© 2026 PhoenixStore. Todos os direitos reservados.</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <a href="https://wa.me/554788881427" target="_blank" rel="noopener noreferrer" class="hover:text-primary">WhatsApp Oficial</a>
+          <span>•</span>
+          <a href="https://discord.gg/phoenixstore" target="_blank" rel="noopener noreferrer" class="hover:text-primary">Discord</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Toast -->
+    <div
+      id="toast-notification"
+      class="pointer-events-none fixed bottom-6 right-6 z-50 flex translate-y-10 items-center gap-2.5 rounded-lg border border-primary/60 bg-[#111217]/95 px-4 py-2.5 text-xs font-semibold text-white opacity-0 shadow-2xl transition-all duration-200"
+    >
+      <i data-lucide="check-circle-2" class="h-4 w-4 text-primary"></i>
+      <span id="toast-message">Adicionado ao pedido!</span>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./catalog-config.js"></script>
+    <script src="./store-sync.js"></script>
+    <script>
+      const STORE = window.PHOENIX_STORE_DATA || {
+        settings: {
+          storeName: "PhoenixStore",
+          whatsappNumber: "554788881427",
+          discordUrl: "https://discord.gg/phoenixstore",
+          pixDiscountPercent: 5,
+        },
+        games: [],
+        categories: [],
+        products: [],
+      };
+
+      const PAYMENT_OPTIONS = [
+        { id: "PIX (5% OFF)", label: "PIX -5%", sub: "Desconto" },
+        { id: "Cartão de Crédito", label: "Cartão", sub: "Crédito" },
+        { id: "Cripto (USDT / Binance)", label: "USDT", sub: "Cripto" },
+      ];
+
+      const state = {
+        activeGameId: "poe2",
+        activeLeagueId: "poe2-league",
+        activeCategoryId: "currency",
+        searchQuery: "",
+        paymentMethod: "PIX (5% OFF)",
+        quantities: {},
+        cart: [],
+      };
+      window.state = state;
+
+      (STORE.products || []).forEach((p) => {
+        state.quantities[p.id] = p.minQty || 1;
+      });
+
+      function formatBRL(v) {
+        return (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function getProductIconHTML(p) {
+        const rarityMap = {
+          amber: "border-amber-400/35 bg-amber-500/10",
+          orange: "border-primary/35 bg-primary/10",
+          purple: "border-purple-400/35 bg-purple-500/10",
+          red: "border-red-400/35 bg-red-500/10",
+          cyan: "border-cyan-400/35 bg-cyan-500/10",
+        };
+        const cls = rarityMap[p.rarityColor] || rarityMap.orange;
+        const src = p.iconFile ? `./assets/icons/${p.iconFile}` : p.imageUrl || "./assets/favicon.png";
+        const fallback = p.imageUrl || src;
+
+        return `
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${cls} p-1.5">
+            <img
+              src="${src}"
+              onerror="this.onerror=null;this.src='${fallback}'"
+              alt="${p.name}"
+              class="h-9 w-9 object-contain"
+            />
+          </div>
+        `;
+      }
+
+      function renderGameTabs() {
+        const container = document.getElementById("game-tabs-container");
+        container.innerHTML = (STORE.games || [])
+          .map((g) => {
+            const isAct = g.id === state.activeGameId;
+            const isSoon = g.status !== "ativo";
+            const iconHtml = g.iconFile
+              ? `<img src="./assets/icons/${g.iconFile}" alt="" class="h-6 w-6 object-contain" />`
+              : `<i data-lucide="gamepad-2" class="h-5 w-5 text-zinc-400"></i>`;
+
+            return `
+              <button
+                type="button"
+                data-game-id="${g.id}"
+                class="flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                  isAct
+                    ? "border-primary bg-primary/15 text-white"
+                    : isSoon
+                    ? "border-white/5 bg-[#111217]/60 text-zinc-400 hover:border-white/20"
+                    : "border-white/10 bg-[#111217]/90 text-zinc-200 hover:border-primary/40"
+                }"
+              >
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black/40">
+                  ${iconHtml}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="truncate text-xs font-bold">${g.shortName || g.name}</span>
+                    ${
+                      isSoon
+                        ? `<span class="text-[9px] font-bold uppercase text-zinc-500">Em breve</span>`
+                        : isAct
+                        ? `<span class="h-1.5 w-1.5 rounded-full bg-primary"></span>`
+                        : ""
+                    }
+                  </div>
+                  <p class="truncate text-[10px] text-zinc-500">${g.name}</p>
+                </div>
+              </button>
+            `;
+          })
+          .join("");
+
+        container.querySelectorAll("[data-game-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const gid = btn.getAttribute("data-game-id");
+            const game = STORE.games.find((g) => g.id === gid);
+            if (!game) return;
+            state.activeGameId = gid;
+            if (game.leagues && game.leagues.length > 0) {
+              state.activeLeagueId = game.leagues[0].id;
+            }
+            renderAll();
+          });
+        });
+      }
+
+      function renderLeagueSelect() {
+        const select = document.getElementById("league-select");
+        const activeGame = STORE.games.find((g) => g.id === state.activeGameId) || STORE.games[0];
+        const leagues = activeGame?.leagues || [];
+        select.innerHTML = leagues
+          .map(
+            (l) => `<option value="${l.id}" ${l.id === state.activeLeagueId ? "selected" : ""}>${l.name}</option>`
+          )
+          .join("");
+      }
+
+      function renderCategoryTabs() {
+        const container = document.getElementById("category-tabs-container");
+        const tabs = [
+          { id: "currency", label: "Currency" },
+          { id: "services", label: "Services & Boost" },
+          { id: "items", label: "Itens & Builds" },
+          { id: "all", label: "Ver Tudo" },
+        ];
+        container.innerHTML = tabs
+          .map((t) => {
+            const isAct = t.id === state.activeCategoryId;
+            return `
+              <button
+                type="button"
+                data-cat-id="${t.id}"
+                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  isAct
+                    ? "bg-primary text-white"
+                    : "bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-white"
+                }"
+              >
+                ${t.label}
+              </button>
+            `;
+          })
+          .join("");
+
+        container.querySelectorAll("[data-cat-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.activeCategoryId = btn.getAttribute("data-cat-id");
+            renderAll();
+          });
+        });
+      }
+
+      function renderProductsGrid() {
+        const grid = document.getElementById("products-grid");
+        const activeGame = STORE.games.find((g) => g.id === state.activeGameId);
+
+        if (activeGame && activeGame.status !== "ativo") {
+          grid.innerHTML = `
+            <div class="col-span-full rounded-xl border border-white/10 bg-[#111217]/95 p-8 text-center">
+              <span class="rounded bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-300">Em preparação</span>
+              <h3 class="mt-3 font-display text-2xl font-bold text-white">Catálogo de ${activeGame.name} sob encomenda</h3>
+              <p class="mx-auto mt-1 max-w-md text-xs text-zinc-400">${activeGame.description}</p>
+              <div class="mt-5 flex justify-center gap-2">
+                <a
+                  href="https://wa.me/${STORE.settings.whatsappNumber}?text=${encodeURIComponent(`Olá! Gostaria de cotar ${activeGame.name} na PhoenixStore.`)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-hover"
+                >
+                  Consultar no WhatsApp
+                </a>
+                <button type="button" id="back-poe2-btn" class="rounded-lg border border-white/10 px-4 py-2.5 text-xs font-semibold text-zinc-300 hover:text-white">
+                  Voltar para PoE 2
+                </button>
+              </div>
+            </div>
+          `;
+          document.getElementById("back-poe2-btn")?.addEventListener("click", () => {
+            state.activeGameId = "poe2";
+            state.activeLeagueId = STORE.games[0]?.leagues?.[0]?.id || "";
+            renderAll();
+          });
+          return;
+        }
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = (STORE.products || []).filter((p) => {
+          const matchGame = p.gameId === state.activeGameId;
+          const matchCat = state.activeCategoryId === "all" || p.categoryId === state.activeCategoryId;
+          const matchSearch =
+            !q ||
+            p.name.toLowerCase().includes(q) ||
+            (p.subtitle || "").toLowerCase().includes(q) ||
+            (p.unitLabel || "").toLowerCase().includes(q);
+          return matchGame && matchCat && matchSearch;
+        });
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full rounded-xl border border-white/10 bg-[#111217]/90 p-8 text-center text-xs text-zinc-400">
+              Nenhum item encontrado com esse filtro.
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = filtered
+          .map((p) => {
+            const qty = state.quantities[p.id] || p.minQty || 1;
+            const isConsult = !p.pricePerUnit || p.pricePerUnit <= 0;
+            const totalStd = isConsult ? 0 : p.pricePerUnit * qty;
+            const totalPix = totalStd * (1 - (STORE.settings.pixDiscountPercent || 5) / 100);
+
+            return `
+              <article class="product-row-card flex flex-col justify-between rounded-xl p-4">
+                <div>
+                  <div class="flex items-start gap-3">
+                    ${getProductIconHTML(p)}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-primary">${p.unitLabel}</span>
+                        ${
+                          p.badge
+                            ? `<span class="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-zinc-200">${p.badge}</span>`
+                            : ""
+                        }
+                      </div>
+                      <h3 class="mt-0.5 truncate text-sm font-bold text-white">${p.name}</h3>
+                      <p class="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-zinc-400">${p.subtitle || ""}</p>
+                    </div>
+                  </div>
+
+                  <div class="mt-3 flex items-center justify-between text-[11px] text-zinc-400">
+                    <span class="inline-flex items-center gap-1.5 text-emerald-400">
+                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                      ${p.stockStatus || "Em Estoque"}
+                    </span>
+                    ${
+                      !isConsult
+                        ? `<div class="flex gap-1">
+                            ${(p.quickPresets || [1, 5, 10])
+                              .slice(0, 4)
+                              .map(
+                                (pr) => `
+                                <button
+                                  type="button"
+                                  data-preset-product="${p.id}"
+                                  data-preset-val="${pr}"
+                                  class="rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-colors ${
+                                    qty === pr ? "bg-primary text-white" : "bg-white/[0.05] text-zinc-400 hover:text-white"
+                                  }"
+                                >
+                                  ${pr}x
+                                </button>
+                              `
+                              )
+                              .join("")}
+                          </div>`
+                        : ""
+                    }
+                  </div>
+                </div>
+
+                <div class="mt-3.5 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
+                  <div class="flex items-center rounded-lg border border-white/10 bg-[#09090c]">
+                    <button type="button" data-qty-dec="${p.id}" class="px-2.5 py-1.5 text-xs font-bold text-zinc-400 hover:text-white">-</button>
+                    <input
+                      type="number"
+                      min="${p.minQty || 1}"
+                      value="${qty}"
+                      data-qty-input="${p.id}"
+                      class="w-10 bg-transparent text-center text-xs font-bold text-white tabular-nums focus:outline-none"
+                    />
+                    <button type="button" data-qty-inc="${p.id}" class="px-2.5 py-1.5 text-xs font-bold text-zinc-400 hover:text-white">+</button>
+                  </div>
+
+                  <div class="text-right">
+                    ${
+                      isConsult
+                        ? `<p class="text-sm font-extrabold text-white">Sob Consulta</p>`
+                        : `<p class="text-base font-extrabold text-white tabular-nums">${formatBRL(totalPix)}</p>
+                           <p class="text-[10px] text-zinc-500 tabular-nums">no PIX <span class="line-through">${formatBRL(totalStd)}</span></p>`
+                    }
+                  </div>
+
+                  <button
+                    type="button"
+                    data-add-cart="${p.id}"
+                    class="rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-hover"
+                  >
+                    + Adicionar
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        bindCardEvents();
+      }
+
+      function bindCardEvents() {
+        document.querySelectorAll("[data-preset-product]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.quantities[btn.getAttribute("data-preset-product")] =
+              parseInt(btn.getAttribute("data-preset-val"), 10) || 1;
+            renderProductsGrid();
+          });
+        });
+
+        document.querySelectorAll("[data-qty-dec]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.getAttribute("data-qty-dec");
+            const prod = STORE.products.find((p) => p.id === pid);
+            const min = prod?.minQty || 1;
+            const step = prod?.stepQty || 1;
+            state.quantities[pid] = Math.max(min, (state.quantities[pid] || min) - step);
+            renderProductsGrid();
+          });
+        });
+
+        document.querySelectorAll("[data-qty-inc]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.getAttribute("data-qty-inc");
+            const prod = STORE.products.find((p) => p.id === pid);
+            const step = prod?.stepQty || 1;
+            state.quantities[pid] = (state.quantities[pid] || 1) + step;
+            renderProductsGrid();
+          });
+        });
+
+        document.querySelectorAll("[data-qty-input]").forEach((inp) => {
+          inp.addEventListener("change", () => {
+            const pid = inp.getAttribute("data-qty-input");
+            const prod = STORE.products.find((p) => p.id === pid);
+            const min = prod?.minQty || 1;
+            const val = parseInt(inp.value, 10);
+            state.quantities[pid] = isNaN(val) || val < min ? min : val;
+            renderProductsGrid();
+          });
+        });
+
+        document.querySelectorAll("[data-add-cart]").forEach((btn) => {
+          btn.addEventListener("click", () => addToCart(btn.getAttribute("data-add-cart")));
+        });
+      }
+
+      function addToCart(productId) {
+        const product = STORE.products.find((p) => p.id === productId);
+        if (!product) return;
+        const game = STORE.games.find((g) => g.id === product.gameId);
+        const league = (game?.leagues || []).find((l) => l.id === state.activeLeagueId) || (game?.leagues || [])[0];
+        const qty = state.quantities[productId] || product.minQty || 1;
+
+        const idx = state.cart.findIndex((i) => i.product.id === product.id && i.league?.id === league?.id);
+        if (idx >= 0) state.cart[idx].qty += qty;
+        else state.cart.push({ product, game, league, qty });
+
+        renderCart();
+        showToast(`${qty}x ${product.name} adicionado ao pedido`);
+      }
+
+      function renderPaymentPills() {
+        const container = document.getElementById("payment-pills-container");
+        container.innerHTML = PAYMENT_OPTIONS.map((opt) => {
+          const isAct = state.paymentMethod === opt.id;
+          return `
+            <button
+              type="button"
+              data-pay-opt="${opt.id}"
+              class="rounded-lg border px-2 py-2 text-center transition-all ${
+                isAct
+                  ? "border-primary bg-primary/15 text-white"
+                  : "border-white/10 bg-[#09090c] text-zinc-400 hover:text-white"
+              }"
+            >
+              <span class="block text-[11px] font-bold">${opt.label}</span>
+              <span class="block text-[9px] text-zinc-500">${opt.sub}</span>
+            </button>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-pay-opt]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.paymentMethod = btn.getAttribute("data-pay-opt");
+            renderPaymentPills();
+            renderCart();
+          });
+        });
+      }
+
+      function renderCart() {
+        const listEl = document.getElementById("cart-items-list");
+        const countBadge = document.getElementById("sidebar-cart-count");
+        const mobileBadge = document.getElementById("mobile-cart-badge");
+        const subtotalEl = document.getElementById("cart-subtotal-label");
+        const discountEl = document.getElementById("cart-discount-label");
+        const discountRow = document.getElementById("cart-discount-row");
+        const totalEl = document.getElementById("cart-total-label");
+
+        countBadge.textContent = `${state.cart.length} ${state.cart.length === 1 ? "item" : "itens"}`;
+        mobileBadge.textContent = state.cart.length;
+
+        if (state.cart.length === 0) {
+          listEl.innerHTML = `
+            <div class="py-8 text-center text-xs text-zinc-500">
+              Seu pedido está vazio.<br/>Clique em <strong class="text-zinc-300">+ Adicionar</strong> nos itens ao lado.
+            </div>
+          `;
+          subtotalEl.textContent = "R$ 0,00";
+          discountEl.textContent = "- R$ 0,00";
+          totalEl.textContent = "R$ 0,00";
+          return;
+        }
+
+        let subtotal = 0;
+        let hasConsult = false;
+
+        listEl.innerHTML = state.cart
+          .map((item, idx) => {
+            const isConsult = !item.product.pricePerUnit || item.product.pricePerUnit <= 0;
+            if (isConsult) hasConsult = true;
+            const lineTotal = isConsult ? 0 : item.product.pricePerUnit * item.qty;
+            subtotal += lineTotal;
+
+            return `
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#09090c]/90 p-2.5 text-xs">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-bold text-white">${item.product.name}</p>
+                  <p class="truncate text-[10px] text-zinc-500">${item.game?.shortName || ""} • ${item.league?.name || ""}</p>
+                  <div class="mt-1.5 flex items-center gap-1.5">
+                    <button type="button" data-cart-dec="${idx}" class="rounded border border-white/10 px-1.5 py-0.5 text-[10px] font-bold text-zinc-300 hover:border-primary">-</button>
+                    <span class="font-bold text-white tabular-nums">${item.qty}x</span>
+                    <button type="button" data-cart-inc="${idx}" class="rounded border border-white/10 px-1.5 py-0.5 text-[10px] font-bold text-zinc-300 hover:border-primary">+</button>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <button type="button" data-remove-cart="${idx}" class="text-zinc-500 hover:text-red-400" title="Remover">
+                    <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                  </button>
+                  <p class="mt-2 font-bold text-primary tabular-nums">${isConsult ? "Consulta" : formatBRL(lineTotal)}</p>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        const isPix = state.paymentMethod.includes("PIX");
+        const discount = isPix ? subtotal * ((STORE.settings.pixDiscountPercent || 5) / 100) : 0;
+        const finalTotal = subtotal - discount;
+
+        discountRow.style.display = isPix ? "flex" : "none";
+        subtotalEl.textContent = formatBRL(subtotal) + (hasConsult ? " + Consulta" : "");
+        discountEl.textContent = `- ${formatBRL(discount)}`;
+        totalEl.textContent =
+          subtotal > 0 ? formatBRL(finalTotal) + (hasConsult ? " + Cotação" : "") : "Sob Consulta";
+
+        lucide.createIcons();
+
+        listEl.querySelectorAll("[data-remove-cart]").forEach((b) =>
+          b.addEventListener("click", () => {
+            state.cart.splice(parseInt(b.getAttribute("data-remove-cart"), 10), 1);
+            renderCart();
+          })
+        );
+        listEl.querySelectorAll("[data-cart-dec]").forEach((b) =>
+          b.addEventListener("click", () => {
+            const idx = parseInt(b.getAttribute("data-cart-dec"), 10);
+            if (state.cart[idx].qty > 1) state.cart[idx].qty -= 1;
+            else state.cart.splice(idx, 1);
+            renderCart();
+          })
+        );
+        listEl.querySelectorAll("[data-cart-inc]").forEach((b) =>
+          b.addEventListener("click", () => {
+            state.cart[parseInt(b.getAttribute("data-cart-inc"), 10)].qty += 1;
+            renderCart();
+          })
+        );
+      }
+
+      function buildOrderMessage(orderCode = "") {
+        const ign = document.getElementById("checkout-ign").value.trim() || "Informarei no chat";
+        const isPix = state.paymentMethod.includes("PIX");
+        let subtotal = 0;
+        let hasConsult = false;
+
+        const lines = state.cart.map((item, i) => {
+          const isConsult = !item.product.pricePerUnit || item.product.pricePerUnit <= 0;
+          if (isConsult) hasConsult = true;
+          const lineTotal = isConsult ? 0 : item.product.pricePerUnit * item.qty;
+          subtotal += lineTotal;
+          return `${i + 1}. *[${item.game?.shortName} - ${item.league?.name}]* ${item.qty}x ${item.product.name} (${item.product.unitLabel}) — ${isConsult ? "Sob Consulta" : formatBRL(lineTotal)}`;
+        });
+
+        const discount = isPix ? subtotal * ((STORE.settings.pixDiscountPercent || 5) / 100) : 0;
+        const finalTotal = subtotal - discount;
+
+        return [
+          `🔥 *NOVO PEDIDO — PHOENIXSTORE (CURRENCY & SERVICES)*`,
+          ...(orderCode ? [`🧾 *Código do Pedido:* #${orderCode}`] : []),
+          ``,
+          `*Itens do Pedido:*`,
+          ...lines,
+          ``,
+          `👤 *Personagem (IGN):* ${ign}`,
+          `💳 *Pagamento:* ${state.paymentMethod}`,
+          `💰 *Total Estimado:* ${subtotal > 0 ? formatBRL(finalTotal) + (hasConsult ? " + Itens Sob Consulta" : "") : "Sob Consulta"}`,
+          ``,
+          `Aguardo confirmação para receber no Hideout!`,
+        ].join("\n");
+      }
+
+      // Checkout WhatsApp & Discord (registrando no relatório do admin.html)
+      document.getElementById("checkout-whatsapp-btn").addEventListener("click", () => {
+        if (state.cart.length === 0) {
+          showToast("Adicione pelo menos 1 item ao pedido primeiro!");
+          return;
+        }
+        const ign = document.getElementById("checkout-ign").value.trim();
+        const recorded = window.PhoenixSync
+          ? window.PhoenixSync.recordOrderFromCart({
+              cart: state.cart,
+              ign,
+              payment: state.paymentMethod,
+              channel: "WhatsApp",
+              settings: STORE.settings,
+            })
+          : null;
+        const msg = buildOrderMessage(recorded ? recorded.orderCode : "");
+        window.open(`https://wa.me/${STORE.settings.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+      });
+
+      document.getElementById("checkout-discord-btn").addEventListener("click", () => {
+        if (state.cart.length === 0) {
+          showToast("Adicione pelo menos 1 item ao pedido primeiro!");
+          return;
+        }
+        const ign = document.getElementById("checkout-ign").value.trim();
+        const recorded = window.PhoenixSync
+          ? window.PhoenixSync.recordOrderFromCart({
+              cart: state.cart,
+              ign,
+              payment: state.paymentMethod,
+              channel: "Discord",
+              settings: STORE.settings,
+            })
+          : null;
+        const msg = buildOrderMessage(recorded ? recorded.orderCode : "");
+        if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
+        showToast("Pedido copiado! Abrindo Discord...");
+        setTimeout(() => window.open(STORE.settings.discordUrl, "_blank", "noopener,noreferrer"), 400);
+      });
+
+      // Controle do Drawer no Mobile
+      const cartBackdrop = document.getElementById("cart-backdrop");
+      const checkoutSidebar = document.getElementById("checkout-sidebar");
+      function openMobileCart() {
+        cartBackdrop.classList.remove("hidden");
+        checkoutSidebar.classList.remove("translate-x-full");
+      }
+      function closeMobileCart() {
+        cartBackdrop.classList.add("hidden");
+        checkoutSidebar.classList.add("translate-x-full");
+      }
+      document.getElementById("mobile-cart-trigger").addEventListener("click", openMobileCart);
+      document.getElementById("close-mobile-cart-btn").addEventListener("click", closeMobileCart);
+      cartBackdrop.addEventListener("click", closeMobileCart);
+
+      // Filtros & Navegação
+      document.getElementById("league-select").addEventListener("change", (e) => {
+        state.activeLeagueId = e.target.value;
+      });
+      document.getElementById("product-search").addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        renderProductsGrid();
+      });
+      document.querySelectorAll("[data-nav-cat]").forEach((link) => {
+        link.addEventListener("click", () => {
+          state.activeCategoryId = link.getAttribute("data-nav-cat");
+          renderAll();
+        });
+      });
+
+      // FAQ
+      document.getElementById("faq-list")?.addEventListener("click", (e) => {
+        const trigger = e.target.closest(".faq-trigger");
+        if (!trigger) return;
+        const item = trigger.closest(".faq-item");
+        const isOpen = item.classList.contains("open");
+        document.querySelectorAll(".faq-item.open").forEach((el) => el.classList.remove("open"));
+        if (!isOpen) item.classList.add("open");
+      });
+
+      let toastTimer = null;
+      function showToast(text) {
+        const toast = document.getElementById("toast-notification");
+        document.getElementById("toast-message").textContent = text;
+        toast.classList.remove("translate-y-10", "opacity-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add("translate-y-10", "opacity-0"), 2400);
+      }
+
+      function renderAll() {
+        renderGameTabs();
+        renderLeagueSelect();
+        renderCategoryTabs();
+        renderProductsGrid();
+        renderPaymentPills();
+        renderCart();
+        lucide.createIcons();
+      }
+
+      if (window.PhoenixSync) {
+        window.PhoenixSync.hydrateStore(STORE, renderAll);
+      }
+      renderAll();
+    </script>
+  </body>
+</html>
