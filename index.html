@@ -934,6 +934,7 @@
         else state.cart.push({ product, game, league, qty });
 
         renderCart();
+        openCart();
         showToast(`${qty}x ${product.name} adicionado`);
       }
 
