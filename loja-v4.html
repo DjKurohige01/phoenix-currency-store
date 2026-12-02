@@ -306,12 +306,13 @@
           <div id="category-tabs-container" class="flex flex-wrap gap-2"></div>
 
           <!-- Linha 3: Liga / Servidor -->
-          <div>
+          <div class="relative w-full sm:max-w-md">
             <select
               id="league-select"
               aria-label="Liga ou Servidor"
-              class="w-full rounded-full border border-white/10 bg-[#121216] px-4 py-2.5 text-xs font-medium text-zinc-200 focus:border-primary/60 focus:outline-none sm:max-w-md"
+              class="w-full appearance-none rounded-full border border-white/10 bg-[#121216] py-3 pl-4 pr-10 text-xs font-medium leading-normal text-zinc-200 focus:border-primary/60 focus:outline-none"
             ></select>
+            <i data-lucide="chevron-down" class="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"></i>
           </div>
 
           <!-- Linha 4: Buscar -->
