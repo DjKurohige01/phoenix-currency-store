@@ -297,56 +297,40 @@
       <div class="border-b border-white/10 pb-6">
         <h2 class="text-2xl font-bold tracking-tight text-white">Catálogo Completo</h2>
 
-        <!-- 4 Linhas Organizadas e Espaçadas -->
-        <div class="mt-5 space-y-4">
+        <!-- 4 Linhas Limpas de Filtro -->
+        <div class="mt-5 space-y-3">
           <!-- Linha 1: Jogo -->
-          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <span class="w-32 shrink-0 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              1. Jogo
-            </span>
-            <div id="game-tabs-container" class="flex flex-wrap gap-2"></div>
-          </div>
+          <div id="game-tabs-container" class="flex flex-wrap gap-2"></div>
 
-          <!-- Linha 2: Categoria (Currency / Services / Itens) -->
-          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <span class="w-32 shrink-0 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              2. Categoria
-            </span>
-            <div id="category-tabs-container" class="flex flex-wrap gap-2"></div>
-          </div>
+          <!-- Linha 2: Categoria -->
+          <div id="category-tabs-container" class="flex flex-wrap gap-2"></div>
 
           <!-- Linha 3: Liga / Servidor -->
-          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <label for="league-select" class="w-32 shrink-0 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              3. Liga / Servidor
-            </label>
+          <div>
             <select
               id="league-select"
+              aria-label="Liga ou Servidor"
               class="w-full rounded-full border border-white/10 bg-[#121216] px-4 py-2.5 text-xs font-medium text-zinc-200 focus:border-primary/60 focus:outline-none sm:max-w-md"
             ></select>
           </div>
 
           <!-- Linha 4: Buscar -->
-          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <label for="product-search" class="w-32 shrink-0 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              4. Buscar
-            </label>
-            <div class="relative w-full sm:max-w-md">
-              <i data-lucide="search" class="pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"></i>
-              <input
-                id="product-search"
-                type="text"
-                maxlength="80"
-                placeholder="Ex: Divine, Exalted, Leveling, Mageblood..."
-                class="w-full rounded-full border border-white/10 bg-[#121216] py-2.5 pl-10 pr-4 text-xs text-white placeholder:text-zinc-500 focus:border-primary/60 focus:outline-none"
-              />
-            </div>
+          <div class="relative w-full sm:max-w-md">
+            <i data-lucide="search" class="pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"></i>
+            <input
+              id="product-search"
+              aria-label="Buscar no Catálogo"
+              type="text"
+              maxlength="80"
+              placeholder="Buscar item ou serviço (Ex: Divine, Leveling...)"
+              class="w-full rounded-full border border-white/10 bg-[#121216] py-2.5 pl-10 pr-4 text-xs text-white placeholder:text-zinc-500 focus:border-primary/60 focus:outline-none"
+            />
           </div>
         </div>
       </div>
 
-      <!-- Grid de Produtos Responsivo (1 col mobile -> 2 tablet -> 3 desktop -> 4 monitor largo) -->
-      <div id="products-grid" class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+      <!-- Grid de Produtos Responsivo (1 col mobile -> 2 tablet -> 3 desktop) -->
+      <div id="products-grid" class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"></div>
     </main>
 
     <!-- ==================================================================== -->
@@ -772,31 +756,35 @@
             const stageBg = glowMap[p.rarityColor] || glowMap.orange;
 
             return `
-              <article class="brand-card flex flex-col justify-between overflow-hidden rounded-3xl">
-                <!-- Palco Amplo de Produto (Ícone em resolução nítida) -->
-                <div class="relative flex h-36 items-center justify-center bg-gradient-to-b ${stageBg} p-5">
-                  ${
-                    p.badge
-                      ? `<span class="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-200 backdrop-blur">${p.badge}</span>`
-                      : ""
-                  }
-                  <span class="absolute right-4 top-4 inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
-                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                    ${p.stockStatus || "Disponível"}
-                  </span>
-                  <img
-                    src="${iconSrc}"
-                    onerror="this.onerror=null;this.src='${fallback}'"
-                    alt="${p.name}"
-                    class="stage-icon h-14 w-14 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.85)]"
-                  />
+              <article class="brand-card mx-auto flex w-full max-w-md flex-col justify-between overflow-hidden rounded-3xl sm:max-w-none">
+                <!-- Palco Amplo de Produto sem sobreposição -->
+                <div class="flex flex-col bg-gradient-to-b ${stageBg} px-5 pt-4 pb-5">
+                  <div class="flex min-h-[24px] items-center justify-between gap-2">
+                    ${
+                      p.badge
+                        ? `<span class="shrink-0 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-200 backdrop-blur">${p.badge}</span>`
+                        : `<span></span>`
+                    }
+                    <span class="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                      <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400"></span>
+                      <span class="truncate">${p.stockStatus || "Disponível"}</span>
+                    </span>
+                  </div>
+                  <div class="mt-4 flex h-16 items-center justify-center sm:h-20">
+                    <img
+                      src="${iconSrc}"
+                      onerror="this.onerror=null;this.src='${fallback}'"
+                      alt="${p.name}"
+                      class="stage-icon h-14 w-14 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.85)] sm:h-16 sm:w-16"
+                    />
+                  </div>
                 </div>
 
                 <!-- Informações e Compra -->
-                <div class="flex flex-1 flex-col justify-between p-6 pt-4">
+                <div class="flex flex-1 flex-col justify-between p-5 pt-4 sm:p-6 sm:pt-4">
                   <div>
                     <span class="text-[11px] font-semibold text-primary">${p.unitLabel}</span>
-                    <h3 class="mt-0.5 text-lg font-bold text-white">${p.name}</h3>
+                    <h3 class="mt-0.5 text-base font-bold text-white sm:text-lg">${p.name}</h3>
                     <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-400">${p.subtitle || ""}</p>
                   </div>
 
