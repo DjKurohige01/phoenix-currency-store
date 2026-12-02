@@ -399,14 +399,14 @@
     </section>
 
     <!-- ==================================================================== -->
-    <!-- DÚVIDAS & INFORMAÇÕES FULL-WIDTH 2x2 (INTEGRADO SEM LINHAS)          -->
+    <!-- DÚVIDAS & INFORMAÇÕES FULL-WIDTH 2x2 (CAIXAS SOMBREADAS ESPELHADAS)  -->
     <!-- ==================================================================== -->
-    <section id="duvidas" class="scroll-mt-20 w-full">
-      <div class="grid grid-cols-1 lg:grid-cols-2">
-        <!-- Quadrante 1: Transparente para continuidade do fundo -->
-        <div class="flex min-h-[320px] flex-col justify-center px-8 py-16 sm:px-14 lg:min-h-[380px] lg:px-20 xl:px-28">
+    <section id="duvidas" class="scroll-mt-20 w-full px-6 py-12 sm:px-10 lg:px-14 xl:px-20">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-7">
+        <!-- Quadrante 1: Esquerda (alinhado ao centro no desktop) -->
+        <div class="relative flex min-h-[260px] flex-col justify-center rounded-3xl bg-white/[0.03] p-8 shadow-[0_18px_45px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-[2px] transition-all duration-300 hover:bg-white/[0.05] hover:shadow-[0_24px_55px_-14px_rgba(249,115,22,0.16),inset_0_1px_0_rgba(255,255,255,0.12)] sm:p-10 lg:min-h-[300px] lg:items-end lg:p-12 lg:text-right">
           <div class="max-w-2xl">
-            <div class="flex items-center gap-3 text-primary">
+            <div class="flex items-center gap-3 text-primary lg:flex-row-reverse">
               <i data-lucide="shield-check" class="h-7 w-7 shrink-0"></i>
               <h2 class="text-xl font-extrabold uppercase tracking-wider text-white sm:text-2xl">
                 Trade Seguro no Hideout
@@ -421,10 +421,10 @@
           </div>
         </div>
 
-        <!-- Quadrante 2: Brilho radial suave sem bordas -->
-        <div class="relative flex min-h-[320px] flex-col justify-center px-8 py-16 sm:px-14 lg:min-h-[380px] lg:px-20 xl:px-28">
+        <!-- Quadrante 2: Direita (alinhado ao centro no desktop) -->
+        <div class="relative flex min-h-[260px] flex-col items-start justify-center overflow-hidden rounded-3xl bg-white/[0.03] p-8 text-left shadow-[0_18px_45px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-[2px] transition-all duration-300 hover:bg-white/[0.05] hover:shadow-[0_24px_55px_-14px_rgba(249,115,22,0.16),inset_0_1px_0_rgba(255,255,255,0.12)] sm:p-10 lg:min-h-[300px] lg:p-12">
           <div
-            class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_65%_at_50%_50%,rgba(249,115,22,0.12),rgba(249,115,22,0.03)_50%,transparent_76%)]"
+            class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_65%_at_50%_50%,rgba(249,115,22,0.09),rgba(249,115,22,0.02)_50%,transparent_76%)]"
             aria-hidden="true"
           ></div>
           <div class="relative z-10 max-w-2xl">
@@ -443,14 +443,14 @@
           </div>
         </div>
 
-        <!-- Quadrante 3: Brilho radial suave sem bordas -->
-        <div class="relative flex min-h-[320px] flex-col justify-center px-8 py-16 sm:px-14 lg:min-h-[380px] lg:px-20 xl:px-28">
+        <!-- Quadrante 3: Esquerda (alinhado ao centro no desktop) -->
+        <div class="relative flex min-h-[260px] flex-col justify-center overflow-hidden rounded-3xl bg-white/[0.03] p-8 shadow-[0_18px_45px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-[2px] transition-all duration-300 hover:bg-white/[0.05] hover:shadow-[0_24px_55px_-14px_rgba(249,115,22,0.16),inset_0_1px_0_rgba(255,255,255,0.12)] sm:p-10 lg:min-h-[300px] lg:items-end lg:p-12 lg:text-right">
           <div
-            class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_65%_at_50%_50%,rgba(249,115,22,0.12),rgba(249,115,22,0.03)_50%,transparent_76%)]"
+            class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_65%_at_50%_50%,rgba(249,115,22,0.09),rgba(249,115,22,0.02)_50%,transparent_76%)]"
             aria-hidden="true"
           ></div>
           <div class="relative z-10 max-w-2xl">
-            <div class="flex items-center gap-3 text-primary">
+            <div class="flex items-center gap-3 text-primary lg:flex-row-reverse">
               <i data-lucide="flame" class="h-7 w-7 shrink-0"></i>
               <h3 class="text-xl font-extrabold uppercase tracking-wider text-white sm:text-2xl">
                 Services, Leveling & Boost
@@ -465,8 +465,8 @@
           </div>
         </div>
 
-        <!-- Quadrante 4: Transparente para continuidade do fundo -->
-        <div class="flex min-h-[320px] flex-col justify-center px-8 py-16 sm:px-14 lg:min-h-[380px] lg:px-20 xl:px-28">
+        <!-- Quadrante 4: Direita (alinhado ao centro no desktop) -->
+        <div class="relative flex min-h-[260px] flex-col items-start justify-center rounded-3xl bg-white/[0.03] p-8 text-left shadow-[0_18px_45px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-[2px] transition-all duration-300 hover:bg-white/[0.05] hover:shadow-[0_24px_55px_-14px_rgba(249,115,22,0.16),inset_0_1px_0_rgba(255,255,255,0.12)] sm:p-10 lg:min-h-[300px] lg:p-12">
           <div class="max-w-2xl">
             <div class="flex items-center gap-3 text-primary">
               <i data-lucide="coins" class="h-7 w-7 shrink-0"></i>
