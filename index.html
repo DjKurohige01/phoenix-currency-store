@@ -227,19 +227,19 @@
     <!-- CATÁLOGO COM FILTROS EM LINHAS SEPARADAS E GRID RESPONSIVO           -->
     <!-- ==================================================================== -->
     <main id="catalogo" class="scroll-mt-20 mx-auto w-full max-w-[1440px] px-4 pb-20 pt-8 sm:px-6 lg:px-10">
-      <div class="border-b border-white/10 pb-6">
+      <div class="pb-4">
         <h2 class="text-2xl font-bold tracking-tight text-white">Catálogo Completo</h2>
 
-        <!-- 4 Linhas Limpas de Filtro -->
-        <div class="mt-5 space-y-3">
-          <!-- Linha 1: Jogo -->
-          <div id="game-tabs-container" class="flex flex-wrap gap-2"></div>
+        <!-- Filtros: empilhados no celular, distribuídos em 2 linhas balanceadas no desktop -->
+        <div class="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-center lg:gap-4">
+          <!-- Jogo (Desktop: topo esquerda) -->
+          <div id="game-tabs-container" class="flex flex-wrap gap-2 lg:order-1 lg:col-span-7 xl:col-span-8"></div>
 
-          <!-- Linha 2: Categoria -->
-          <div id="category-tabs-container" class="flex flex-wrap gap-2"></div>
+          <!-- Categoria (Desktop: baixo esquerda) -->
+          <div id="category-tabs-container" class="flex flex-wrap gap-2 lg:order-3 lg:col-span-7 xl:col-span-8"></div>
 
-          <!-- Linha 3: Liga / Servidor -->
-          <div class="relative w-full sm:max-w-md">
+          <!-- Liga / Servidor (Desktop: topo direita) -->
+          <div class="relative w-full sm:max-w-md lg:order-2 lg:col-span-5 lg:max-w-none xl:col-span-4">
             <select
               id="league-select"
               aria-label="Liga ou Servidor"
@@ -248,8 +248,8 @@
             <i data-lucide="chevron-down" class="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"></i>
           </div>
 
-          <!-- Linha 4: Buscar -->
-          <div class="relative w-full sm:max-w-md">
+          <!-- Buscar (Desktop: baixo direita) -->
+          <div class="relative w-full sm:max-w-md lg:order-4 lg:col-span-5 lg:max-w-none xl:col-span-4">
             <i data-lucide="search" class="pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"></i>
             <input
               id="product-search"
@@ -257,7 +257,7 @@
               type="text"
               maxlength="80"
               placeholder="Buscar item ou serviço (Ex: Divine, Leveling...)"
-              class="w-full rounded-full border border-white/10 bg-[#121216] py-2.5 pl-10 pr-4 text-xs text-white placeholder:text-zinc-500 focus:border-primary/60 focus:outline-none"
+              class="w-full rounded-full border border-white/10 bg-[#121216] py-3 pl-10 pr-4 text-xs text-white placeholder:text-zinc-500 focus:border-primary/60 focus:outline-none"
             />
           </div>
         </div>
