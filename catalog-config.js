@@ -90,6 +90,22 @@ window.PHOENIX_STORE_DATA = {
       ],
     },
     {
+      id: "diablo2r",
+      name: "Diablo II: Resurrected",
+      shortName: "Diablo II",
+      tag: "EM BREVE",
+      status: "em_breve",
+      bannerActive: true,
+      bannerImage: "./assets/card-diablo2r.jpg",
+      bannerSubtitle: "Runes • Itens • Rush",
+      bannerPosition: "object-top",
+      description: "High Runes (Jah, Ber, Lo), Itens Únicos/Runewords, Uber Tristram e Rush/Leveling no Diablo II: Resurrected.",
+      leagues: [
+        { id: "d2r-ladder", name: "Ladder — Softcore", badge: "Temporada" },
+        { id: "d2r-nonladder", name: "Non-Ladder — Softcore", badge: "Permanente" },
+      ],
+    },
+    {
       id: "hero_siege",
       name: "Hero Siege",
       shortName: "Hero Siege",
