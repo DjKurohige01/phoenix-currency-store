@@ -805,14 +805,16 @@
         const activeGame = STORE.games.find((g) => g.id === state.activeGameId);
 
         if (activeGame && activeGame.status !== "ativo") {
+          const activeLeagueObj = (activeGame.leagues || []).find((l) => l.id === state.activeLeagueId) || (activeGame.leagues || [])[0];
+          const leagueSuffix = activeLeagueObj ? ` (${activeLeagueObj.name})` : "";
           grid.innerHTML = `
             <div class="col-span-full brand-card rounded-3xl p-10 text-center">
               <span class="text-xs font-bold uppercase tracking-wider text-primary">Em preparação</span>
-              <h3 class="mt-2 text-2xl font-bold text-white">${activeGame.name} sob encomenda</h3>
+              <h3 class="mt-2 text-2xl font-bold text-white">${activeGame.name}${leagueSuffix} sob encomenda</h3>
               <p class="mx-auto mt-2 max-w-md text-sm text-zinc-400">${activeGame.description}</p>
               <div class="mt-6 flex justify-center gap-3">
                 <a
-                  href="https://wa.me/${STORE.settings.whatsappNumber}?text=${encodeURIComponent(`Olá! Gostaria de cotar ${activeGame.name} na PhoenixStore.`)}"
+                  href="https://wa.me/${STORE.settings.whatsappNumber}?text=${encodeURIComponent(`Olá! Gostaria de cotar ${activeGame.name}${leagueSuffix} na PhoenixStore.`)}"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="rounded-full bg-primary px-6 py-2.5 text-xs font-bold text-white"
