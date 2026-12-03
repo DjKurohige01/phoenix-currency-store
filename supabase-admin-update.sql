@@ -17,9 +17,19 @@ create table if not exists public.games (
   description text default '' check (char_length(description) <= 300),
   leagues jsonb not null default '[]'::jsonb,
   icon_file text default null,
+  banner_active boolean not null default true,
+  banner_image text default '',
+  banner_subtitle text default '',
+  banner_position text default 'object-top',
   sort_order integer not null default 0,
   updated_at timestamptz not null default now()
 );
+
+alter table public.games
+  add column if not exists banner_active boolean not null default true,
+  add column if not exists banner_image text default '',
+  add column if not exists banner_subtitle text default '',
+  add column if not exists banner_position text default 'object-top';
 
 alter table public.games enable row level security;
 

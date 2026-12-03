@@ -428,12 +428,28 @@
     (baseGames || []).forEach((g) => {
       if (deleted.has(g.id)) return;
       seen.add(g.id);
-      result.push(savedMap[g.id] ? { ...clone(g), ...clone(savedMap[g.id]) } : clone(g));
+      const ov = savedMap[g.id];
+      const merged = ov ? { ...clone(g), ...clone(ov) } : clone(g);
+      if (ov && (ov.bannerImage === undefined || ov.bannerImage === null)) {
+        merged.bannerImage = g.bannerImage || "";
+      }
+      if (ov && !ov.bannerSubtitle && g.bannerSubtitle) {
+        merged.bannerSubtitle = g.bannerSubtitle;
+      }
+      if (ov && !ov.bannerPosition && g.bannerPosition) {
+        merged.bannerPosition = g.bannerPosition;
+      }
+      merged.bannerActive = merged.bannerActive !== false;
+      merged.bannerImage = sanitizeImageSrc(merged.bannerImage || "");
+      result.push(merged);
     });
 
     Object.keys(savedMap).forEach((id) => {
       if (!seen.has(id) && !deleted.has(id)) {
-        result.push(clone(savedMap[id]));
+        const merged = clone(savedMap[id]);
+        merged.bannerActive = merged.bannerActive !== false;
+        merged.bannerImage = sanitizeImageSrc(merged.bannerImage || "");
+        result.push(merged);
       }
     });
 
@@ -589,6 +605,10 @@
                   description: row.description || "",
                   leagues: Array.isArray(row.leagues) ? row.leagues : [],
                   iconFile: row.icon_file || null,
+                  bannerActive: row.banner_active !== false,
+                  bannerImage: sanitizeImageSrc(row.banner_image || ""),
+                  bannerSubtitle: sanitizeText(row.banner_subtitle || "", 60),
+                  bannerPosition: row.banner_position === "object-center" ? "object-center" : "object-top",
                 };
                 changed = true;
               }
@@ -623,6 +643,20 @@
                 localStorage.setItem(KEYS.SETTINGS, JSON.stringify(row.value));
                 applyMergedToStore(storeRef);
                 changed = true;
+              } else if (row.key === "games_overrides" && row.value && typeof row.value === "object") {
+                const localMeta = safeJson(localStorage.getItem("phoenix_games_overrides_meta_v1"), null);
+                if (!localMeta || !localMeta.updatedAt || new Date(row.updated_at) > new Date(localMeta.updatedAt)) {
+                  if (row.value.savedMap && typeof row.value.savedMap === "object") {
+                    localStorage.setItem(KEYS.GAMES, JSON.stringify(row.value.savedMap));
+                  }
+                  if (Array.isArray(row.value.deleted)) {
+                    localStorage.setItem(KEYS.DELETED_GAMES, JSON.stringify(row.value.deleted));
+                  }
+                  localStorage.setItem("phoenix_games_overrides_meta_v1", JSON.stringify({ updatedAt: row.updated_at }));
+                  applyMergedToStore(storeRef);
+                  notifySync("GAMES_UPDATED", row.value);
+                  changed = true;
+                }
               }
             });
             if (changed && typeof onUpdate === "function") onUpdate();
@@ -635,6 +669,24 @@
   // ==========================================================================
   // CRUD DE JOGOS & LIGAS (USADO NO admin.html)
   // ==========================================================================
+  function syncGamesOverridesToSupabase(savedMap, deletedList) {
+    const now = new Date().toISOString();
+    try {
+      localStorage.setItem("phoenix_games_overrides_meta_v1", JSON.stringify({ updatedAt: now }));
+    } catch (_) {}
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("store_config")
+        .upsert({
+          key: "games_overrides",
+          value: { savedMap, deleted: deletedList, updatedAt: now },
+          updated_at: now,
+        })
+        .then(() => {})
+        .catch(() => {});
+    }
+  }
+
   function saveGame(gameObj) {
     const cleanId =
       sanitizeText(gameObj.id, 40)
@@ -658,14 +710,24 @@
       description: sanitizeText(gameObj.description, 300),
       leagues,
       iconFile: sanitizeText(gameObj.iconFile || "", 80) || null,
+      bannerActive: gameObj.bannerActive !== false,
+      bannerImage: sanitizeImageSrc(gameObj.bannerImage || ""),
+      bannerSubtitle: sanitizeText(gameObj.bannerSubtitle || "", 60),
+      bannerPosition: gameObj.bannerPosition === "object-center" ? "object-center" : "object-top",
     };
 
     const savedMap = safeJson(localStorage.getItem(KEYS.GAMES), {});
     savedMap[cleanId] = cleanGame;
-    localStorage.setItem(KEYS.GAMES, JSON.stringify(savedMap));
+    try {
+      localStorage.setItem(KEYS.GAMES, JSON.stringify(savedMap));
+    } catch (_) {
+      throw new Error("A imagem do banner é muito grande para salvar no navegador. Use uma imagem menor ou link HTTPS.");
+    }
 
     const deleted = safeJson(localStorage.getItem(KEYS.DELETED_GAMES), []).filter((x) => x !== cleanId);
     localStorage.setItem(KEYS.DELETED_GAMES, JSON.stringify(deleted));
+
+    syncGamesOverridesToSupabase(savedMap, deleted);
 
     const sb = getSupabase();
     if (sb) {
@@ -697,7 +759,10 @@
 
     const deleted = new Set(safeJson(localStorage.getItem(KEYS.DELETED_GAMES), []));
     deleted.add(cleanId);
-    localStorage.setItem(KEYS.DELETED_GAMES, JSON.stringify(Array.from(deleted)));
+    const deletedList = Array.from(deleted);
+    localStorage.setItem(KEYS.DELETED_GAMES, JSON.stringify(deletedList));
+
+    syncGamesOverridesToSupabase(savedMap, deletedList);
 
     const sb = getSupabase();
     if (sb) {
@@ -1338,6 +1403,7 @@
     AVAILABLE_ICONS,
     sanitizeText,
     escapeHtml,
+    sanitizeImageSrc,
     getSettings,
     saveSettings,
     getEffectivePixDiscountPercent,

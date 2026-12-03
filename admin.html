@@ -1140,21 +1140,38 @@
             ${games
               .map((g) => {
                 const isAtivo = g.status === "ativo";
+                const bannerAtivo = g.bannerActive !== false;
+                const bannerSrc = PS.sanitizeImageSrc ? PS.sanitizeImageSrc(g.bannerImage || "") : g.bannerImage || "";
                 return `
                   <div class="rounded-2xl border ${isAtivo ? "border-primary/40" : "border-border"} bg-card/90 p-5 backdrop-blur">
                     <div class="flex items-start justify-between gap-3">
-                      <div>
-                        <div class="flex items-center gap-2">
-                          <h3 class="text-lg font-black text-white">${PS.escapeHtml(g.name)}</h3>
-                          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                            isAtivo ? "bg-emerald-500/20 text-emerald-300" : "bg-muted text-muted-foreground"
-                          }">
-                            ${isAtivo ? "Ativo na Loja" : "Em Breve"}
-                          </span>
+                      <div class="flex items-start gap-3.5 min-w-0">
+                        <div class="relative h-24 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#07070a] flex items-center justify-center">
+                          ${
+                            bannerSrc
+                              ? `<img src="${PS.escapeHtml(bannerSrc)}" alt="${PS.escapeHtml(g.name)}" class="h-full w-full object-cover ${g.bannerPosition === "object-center" ? "object-center" : "object-top"} ${bannerAtivo ? "" : "opacity-35 grayscale"}" />`
+                              : `<span class="text-[10px] font-black uppercase text-zinc-500 text-center px-1">${PS.escapeHtml(g.shortName || g.name)}</span>`
+                          }
                         </div>
-                        <p class="mt-1 text-xs text-muted-foreground">${PS.escapeHtml(g.description)}</p>
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-lg font-black text-white">${PS.escapeHtml(g.name)}</h3>
+                            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                              isAtivo ? "bg-emerald-500/20 text-emerald-300" : "bg-muted text-muted-foreground"
+                            }">
+                              ${isAtivo ? "Ativo na Loja" : "Em Breve"}
+                            </span>
+                            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                              bannerAtivo ? "bg-primary/20 text-primary" : "bg-zinc-800 text-zinc-400"
+                            }">
+                              ${bannerAtivo ? "Banner Ativo" : "Banner Oculto"}
+                            </span>
+                          </div>
+                          <p class="mt-1 text-xs text-muted-foreground">${PS.escapeHtml(g.description)}</p>
+                          ${g.bannerSubtitle ? `<p class="mt-1 text-[11px] font-semibold text-zinc-400">Card: ${PS.escapeHtml(g.bannerSubtitle)}</p>` : ""}
+                        </div>
                       </div>
-                      <span class="rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-extrabold text-primary">${PS.escapeHtml(g.tag || "")}</span>
+                      <span class="shrink-0 rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-extrabold text-primary">${PS.escapeHtml(g.tag || "")}</span>
                     </div>
 
                     <div class="mt-4 border-t border-border/60 pt-3">
@@ -1167,6 +1184,9 @@
                     </div>
 
                     <div class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3 text-xs">
+                      <button type="button" data-gm-banner-toggle="${PS.escapeHtml(g.id)}" class="rounded-lg border ${bannerAtivo ? "border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20" : "border-primary/40 bg-primary/15 text-primary hover:bg-primary/25"} px-3 py-1.5 font-bold transition-colors">
+                        ${bannerAtivo ? "Ocultar Banner" : "Ativar Banner"}
+                      </button>
                       <button type="button" data-gm-toggle="${PS.escapeHtml(g.id)}" class="rounded-lg border border-border bg-background px-3 py-1.5 font-bold text-white hover:border-primary">
                         ${isAtivo ? "Colocar em Breve" : "Ativar na Loja"}
                       </button>
@@ -1185,6 +1205,21 @@
         `;
 
         document.getElementById("btn-new-game").addEventListener("click", () => openGameModal(null));
+
+        container.querySelectorAll("[data-gm-banner-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-gm-banner-toggle");
+            const g = games.find((x) => x.id === id);
+            if (!g) return;
+            const nextBanner = g.bannerActive === false;
+            PS.saveGame({
+              ...g,
+              bannerActive: nextBanner,
+            });
+            showToast(nextBanner ? `Banner de "${g.name}" ativado na página inicial!` : `Banner de "${g.name}" ocultado da página inicial!`);
+            renderActiveTab();
+          });
+        });
 
         container.querySelectorAll("[data-gm-toggle]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -1228,8 +1263,13 @@
           tag: "NOVO",
           status: "ativo",
           description: "",
+          bannerActive: true,
+          bannerImage: "",
+          bannerSubtitle: "",
+          bannerPosition: "object-top",
           leagues: [{ id: "main-softcore", name: "Servidor Principal — Softcore", badge: "Principal" }],
         };
+        let currentBannerImage = (PS.sanitizeImageSrc ? PS.sanitizeImageSrc(g.bannerImage || "") : g.bannerImage || "");
 
         openModal(`
           <h3 class="text-lg font-black text-white">${existing ? "✏️ Editar Jogo & Ligas" : "➕ Adicionar Novo Jogo"}</h3>
@@ -1269,11 +1309,130 @@
               <textarea id="eg-leagues" rows="3" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white">${PS.escapeHtml((g.leagues || []).map((l) => l.name).join("\n"))}</textarea>
             </div>
 
+            <!-- Bloco: Banner / Card na Página Inicial -->
+            <div class="rounded-2xl border border-primary/30 bg-background/70 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-black uppercase tracking-wider text-primary">🖼️ Banner / Card na Página Inicial</span>
+                <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 font-bold text-white">
+                  <input id="eg-banner-active" type="checkbox" ${g.bannerActive !== false ? "checked" : ""} class="h-4 w-4 accent-orange-500" />
+                  <span>Ativar banner deste jogo na página inicial</span>
+                </label>
+              </div>
+
+              <div>
+                <label class="block font-bold text-muted-foreground">Subtítulo no Card (opcional)</label>
+                <input id="eg-banner-subtitle" type="text" maxlength="60" value="${PS.escapeHtml(g.bannerSubtitle || "")}" placeholder="Ex: Currency • Itens • Boost" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white" />
+              </div>
+
+              <div class="rounded-xl border border-dashed border-border bg-card/60 p-3.5">
+                <label class="block font-bold text-white">Subir imagem do Banner / Card</label>
+                <p class="mt-1 text-[11px] font-semibold text-primary">
+                  Formato recomendado: 600×900 px (vertical 2:3) — PNG, JPG ou WEBP
+                </p>
+                <p class="mt-0.5 text-[11px] text-muted-foreground">
+                  Deixe o personagem centralizado; o nome do jogo aparece automaticamente na base escura do card.
+                </p>
+
+                <input id="eg-banner-file" type="file" accept="image/*" class="mt-2.5 block w-full text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-orange-600" />
+                <p id="eg-banner-info" class="mt-1.5 text-[11px] text-muted-foreground">
+                  ${currentBannerImage ? (currentBannerImage.startsWith("data:") ? `Banner carregado (${Math.round(currentBannerImage.length / 1024)} KB)` : `Banner atual: ${PS.escapeHtml(currentBannerImage)}`) : "Nenhuma imagem selecionada (usará card padrão com o nome do jogo)."}
+                </p>
+
+                <div class="mt-2.5">
+                  <label class="block font-bold text-muted-foreground">Ou cole o link HTTPS / caminho da imagem</label>
+                  <input
+                    id="eg-banner-url"
+                    type="text"
+                    maxlength="500"
+                    value="${!currentBannerImage.startsWith("data:") ? PS.escapeHtml(currentBannerImage) : ""}"
+                    placeholder="https://... ou ./assets/card-jogo.jpg"
+                    class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white"
+                  />
+                </div>
+
+                <div id="eg-banner-preview-wrap" class="mt-3 flex items-end gap-4 ${currentBannerImage ? "" : "hidden"}">
+                  <div class="relative h-36 w-24 shrink-0 overflow-hidden rounded-2xl border border-primary/40 bg-[#08080b] shadow-lg">
+                    <img id="eg-banner-preview-img" src="${PS.escapeHtml(currentBannerImage)}" alt="Preview Banner" class="h-full w-full object-cover object-top" />
+                    <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/30 to-transparent"></div>
+                    <div class="absolute inset-x-1.5 bottom-2 text-center">
+                      <div class="truncate text-[9px] font-black uppercase tracking-wider text-white">${PS.escapeHtml(g.name || "Jogo")}</div>
+                    </div>
+                  </div>
+                  <button type="button" id="eg-banner-remove" class="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[11px] font-bold text-red-400 hover:bg-red-500 hover:text-white">
+                    Remover imagem
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <button type="submit" class="glow-btn w-full rounded-xl bg-primary py-3 text-sm font-black text-primary-foreground">
               ${existing ? "Salvar Alterações do Jogo" : "Cadastrar Jogo na Loja"}
             </button>
           </form>
         `);
+
+        const bannerFileInput = document.getElementById("eg-banner-file");
+        const bannerUrlInput = document.getElementById("eg-banner-url");
+        const bannerInfoEl = document.getElementById("eg-banner-info");
+        const bannerPreviewWrap = document.getElementById("eg-banner-preview-wrap");
+        const bannerPreviewImg = document.getElementById("eg-banner-preview-img");
+        const bannerRemoveBtn = document.getElementById("eg-banner-remove");
+
+        function setBannerPreview(src, label) {
+          currentBannerImage = src || "";
+          if (currentBannerImage) {
+            bannerPreviewImg.src = currentBannerImage;
+            bannerPreviewWrap.classList.remove("hidden");
+            bannerInfoEl.textContent = label || "Imagem pronta para salvar.";
+          } else {
+            bannerPreviewImg.removeAttribute("src");
+            bannerPreviewWrap.classList.add("hidden");
+            bannerInfoEl.textContent = "Nenhuma imagem selecionada (usará card padrão com o nome do jogo).";
+          }
+        }
+
+        bannerFileInput.addEventListener("change", (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const maxW = 600;
+              const maxH = 900;
+              let w = img.width;
+              let h = img.height;
+              const ratio = Math.min(maxW / w, maxH / h, 1);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, w, h);
+              const compressed = canvas.toDataURL("image/jpeg", 0.82);
+              bannerUrlInput.value = "";
+              setBannerPreview(compressed, `Banner otimizado (${w}×${h}px • ${Math.round(compressed.length / 1024)} KB)`);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        bannerUrlInput.addEventListener("input", () => {
+          const v = bannerUrlInput.value.trim();
+          if (v.startsWith("https://") || v.startsWith("./")) {
+            setBannerPreview(v, `Banner configurado: ${v}`);
+          } else if (!v) {
+            if (!currentBannerImage.startsWith("data:")) setBannerPreview("", "");
+          }
+        });
+
+        bannerRemoveBtn.addEventListener("click", () => {
+          bannerFileInput.value = "";
+          bannerUrlInput.value = "";
+          setBannerPreview("", "");
+        });
 
         document.getElementById("full-game-form").addEventListener("submit", (e) => {
           e.preventDefault();
@@ -1288,18 +1447,27 @@
               badge: idx === 0 ? "Principal" : "Servidor",
             }));
 
-          PS.saveGame({
-            id: existing ? existing.id : document.getElementById("eg-name").value,
-            name: document.getElementById("eg-name").value,
-            shortName: document.getElementById("eg-short").value,
-            status: document.getElementById("eg-status").value,
-            tag: document.getElementById("eg-tag").value,
-            description: document.getElementById("eg-desc").value,
-            leagues,
-          });
-          closeModal();
-          showToast("Jogo salvo com sucesso!");
-          renderActiveTab();
+          try {
+            PS.saveGame({
+              id: existing ? existing.id : document.getElementById("eg-name").value,
+              name: document.getElementById("eg-name").value,
+              shortName: document.getElementById("eg-short").value,
+              status: document.getElementById("eg-status").value,
+              tag: document.getElementById("eg-tag").value,
+              description: document.getElementById("eg-desc").value,
+              iconFile: existing ? existing.iconFile : null,
+              bannerActive: document.getElementById("eg-banner-active").checked,
+              bannerImage: currentBannerImage,
+              bannerSubtitle: document.getElementById("eg-banner-subtitle").value,
+              bannerPosition: existing?.bannerPosition || "object-top",
+              leagues,
+            });
+            closeModal();
+            showToast("Jogo salvo com sucesso!");
+            renderActiveTab();
+          } catch (err) {
+            alert(err.message || "Erro ao salvar jogo.");
+          }
         });
       }
 
