@@ -82,35 +82,6 @@
       .no-scrollbar::-webkit-scrollbar {
         display: none;
       }
-      .deck-card-stacked {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        transition:
-          left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-          width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-          transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-          opacity 0.3s ease,
-          filter 0.3s ease,
-          border-color 0.3s ease,
-          box-shadow 0.35s ease;
-        box-shadow: -14px 0 32px rgba(0, 0, 0, 0.85);
-      }
-      .deck-stage.has-hover .deck-card-stacked:not(.is-hovered) {
-        opacity: 0.72;
-        filter: brightness(0.68);
-      }
-      .deck-card-stacked.is-hovered {
-        z-index: 40 !important;
-        transform: translateY(-10px) scale(1.03);
-        border-color: rgba(249, 115, 22, 0.85);
-        box-shadow: 0 24px 60px -12px rgba(249, 115, 22, 0.4);
-      }
-      .deck-card-stacked.is-hovered img {
-        filter: grayscale(0) !important;
-        opacity: 1 !important;
-        transform: scale(1.05);
-      }
       @keyframes phoenix-marquee {
         0% {
           transform: translate3d(0, 0, 0);
@@ -319,16 +290,16 @@
           </div>
         </div>
 
-        <!-- Deck Empilhado / Carrossel Interativo de Jogos à Direita (abaixo no celular/tablet, à direita no desktop) -->
+        <!-- Carrossel Contínuo de Jogos à Direita (abaixo no celular/tablet, à direita no desktop) -->
         <div id="home-games-showcase-wrap" class="order-2 relative select-none xl:col-span-6">
           <div id="home-games-showcase" class="relative h-[370px] w-full sm:h-[410px] xl:h-full xl:min-h-[410px]"></div>
 
-          <!-- Setas laterais (visíveis no modo expandido) -->
+          <!-- Setas laterais -->
           <button
             id="games-prev-btn"
             type="button"
             aria-label="Jogo anterior"
-            class="hidden absolute left-2 top-1/2 z-30 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/75 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-primary hover:bg-primary"
+            class="flex absolute left-2 top-1/2 z-30 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/75 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-primary hover:bg-primary"
           >
             <i data-lucide="chevron-left" class="h-5 w-5"></i>
           </button>
@@ -336,19 +307,9 @@
             id="games-next-btn"
             type="button"
             aria-label="Próximo jogo"
-            class="hidden absolute right-2 top-1/2 z-30 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/75 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-primary hover:bg-primary"
+            class="flex absolute right-2 top-1/2 z-30 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/75 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-primary hover:bg-primary"
           >
             <i data-lucide="chevron-right" class="h-5 w-5"></i>
-          </button>
-
-          <!-- Botão discreto para voltar ao empilhado (modo expandido) -->
-          <button
-            id="games-collapse-btn"
-            type="button"
-            class="hidden absolute right-2.5 top-2.5 z-30 items-center gap-1 rounded-full border border-white/15 bg-black/75 px-3 py-1 text-[11px] font-semibold text-zinc-200 backdrop-blur-md transition-all hover:border-primary hover:text-white"
-          >
-            <i data-lucide="minimize-2" class="h-3.5 w-3.5 text-primary"></i>
-            <span>Empilhar</span>
           </button>
         </div>
       </div>
@@ -762,14 +723,11 @@
       }
 
       const deckState = {
-        mode: "stacked", // "stacked" | "expanded"
-        hoveredIdx: -1,
         isPointerInside: false,
         manualPauseUntil: 0,
         rafId: null,
         lastTs: 0,
         scrollAcc: 0,
-        cards: [],
       };
 
       function stopDeckAutoScroll() {
@@ -783,11 +741,9 @@
 
       function startDeckAutoScroll() {
         stopDeckAutoScroll();
-        if (deckState.mode !== "expanded") return;
         if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
         function tick(ts) {
-          if (deckState.mode !== "expanded") return;
           const track = document.getElementById("games-carousel-track");
           if (!track) return;
 
@@ -836,155 +792,59 @@
         }));
       }
 
-      function setDeckControlsVisible(visible) {
-        ["games-prev-btn", "games-next-btn", "games-collapse-btn"].forEach((id) => {
-          const btn = document.getElementById(id);
-          if (!btn) return;
-          if (visible) {
-            btn.classList.remove("hidden");
-            btn.classList.add("flex");
-          } else {
-            btn.classList.add("hidden");
-            btn.classList.remove("flex");
-          }
-        });
-      }
-
-      function setDeckMode(nextMode, focusIdx = 0) {
-        deckState.mode = nextMode;
-        deckState.hoveredIdx = -1;
-        renderHomeGameCards(focusIdx);
-        lucide.createIcons();
-      }
-
-      function renderHomeGameCards(focusIdx = 0) {
+      function renderHomeGameCards() {
         const container = document.getElementById("home-games-showcase");
         if (!container) return;
         const escapeHtml = window.PhoenixSync?.escapeHtml || ((s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c])));
         const cards = getSortedDeckCards();
-        deckState.cards = cards;
 
         if (cards.length === 0) {
           stopDeckAutoScroll();
-          setDeckControlsVisible(false);
           container.innerHTML = "";
           return;
         }
 
-        if (deckState.mode === "stacked") {
-          stopDeckAutoScroll();
-          setDeckControlsVisible(false);
-          container.className = "deck-stage relative h-[370px] w-full sm:h-[410px] xl:h-full xl:min-h-[410px]";
+        const loopCards = [...cards, ...cards];
+        container.innerHTML = `
+          <div id="games-carousel-track" class="no-scrollbar flex h-full w-full gap-3 overflow-x-auto px-1 py-1">
+            ${loopCards
+              .map((c, idx) => {
+                const isClone = idx >= cards.length;
+                const mediaHtml = c.image
+                  ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.title)}" loading="lazy" class="absolute inset-0 h-full w-full object-cover ${c.pos} opacity-95 grayscale-0 contrast-[1.05] transition-transform duration-500 group-hover:scale-105" />`
+                  : `<div class="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_38%,rgba(249,115,22,0.22),rgba(10,10,14,0.95)_70%)] px-3 pb-12 text-center"><span class="text-lg font-black uppercase tracking-widest text-primary/70">${escapeHtml(c.shortLabel)}</span></div>`;
+                return `
+                  <a
+                    href="${escapeHtml(c.href)}"
+                    ${isClone ? 'aria-hidden="true"' : ""}
+                    class="game-showcase-card group relative flex h-full w-[170px] shrink-0 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-3.5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/75 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] sm:w-[185px] xl:w-[188px]"
+                  >
+                    ${mediaHtml}
+                    <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/45 to-transparent" aria-hidden="true"></div>
+                    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-primary/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true"></div>
+                    <div class="relative z-10 text-center">
+                      <div class="mx-auto mb-2 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
+                      <h3 class="text-xs font-black uppercase tracking-[0.08em] text-white sm:text-[13px]">${escapeHtml(c.title)}</h3>
+                      <p class="mt-0.5 truncate text-[10px] font-medium text-zinc-400">${escapeHtml(c.subtitle)}</p>
+                    </div>
+                    <span class="relative z-10 mt-1.5 flex items-center justify-end gap-1 text-[10px] font-semibold text-zinc-400 transition-colors group-hover:text-primary">
+                      <span>Abrir Loja</span>
+                      <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i>
+                    </span>
+                  </a>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
 
-          const N = cards.length;
-          const cardW = N <= 1 ? 100 : window.innerWidth < 640 ? 48 : 31;
-          const step = N > 1 ? (100 - cardW) / (N - 1) : 0;
-
-          container.innerHTML = cards
-            .map((c, i) => {
-              const isFront = i === 0;
-              const mediaHtml = c.image
-                ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.title)}" loading="lazy" class="absolute inset-0 h-full w-full object-cover ${c.pos} transition-all duration-500 ${isFront ? "opacity-95 grayscale-[10%]" : "opacity-65 grayscale-[45%]"}" />`
-                : `<div class="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_38%,rgba(249,115,22,0.22),rgba(10,10,14,0.95)_70%)] px-3 pb-12 text-center"><span class="text-lg font-black uppercase tracking-widest text-primary/70">${escapeHtml(c.shortLabel)}</span></div>`;
-
-              return `
-                <a
-                  href="${escapeHtml(c.href)}"
-                  data-deck-idx="${i}"
-                  style="left: ${(i * step).toFixed(3)}%; width: ${cardW}%; z-index: ${20 - i};"
-                  class="deck-card-stacked group flex flex-col justify-end overflow-hidden rounded-3xl border ${isFront ? "border-primary/50" : "border-white/10"} bg-[#08080b] p-3.5"
-                >
-                  ${mediaHtml}
-                  <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/45 to-transparent" aria-hidden="true"></div>
-                  <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-primary/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true"></div>
-                  <div class="relative z-10 text-center">
-                    <div class="mx-auto mb-2 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
-                    <h3 class="text-xs font-black uppercase tracking-[0.08em] text-white sm:text-[13px]">${escapeHtml(c.title)}</h3>
-                    <p class="mt-0.5 truncate text-[10px] font-medium text-zinc-400">${escapeHtml(c.subtitle)}</p>
-                  </div>
-                  <span class="relative z-10 mt-1.5 flex justify-end text-zinc-400 transition-colors group-hover:text-primary">
-                    <i data-lucide="maximize-2" class="h-3.5 w-3.5"></i>
-                  </span>
-                </a>
-              `;
-            })
-            .join("");
-
-          container.querySelectorAll("[data-deck-idx]").forEach((el) => {
-            const idx = Number(el.getAttribute("data-deck-idx"));
-            el.addEventListener("mouseenter", () => {
-              container.classList.add("has-hover");
-              container.querySelectorAll("[data-deck-idx]").forEach((card) => card.classList.remove("is-hovered"));
-              el.classList.add("is-hovered");
-              deckState.hoveredIdx = idx;
-            });
-            el.addEventListener("click", (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setDeckMode("expanded", idx);
-            });
-          });
-
-          container.onmouseleave = () => {
-            container.classList.remove("has-hover");
-            container.querySelectorAll("[data-deck-idx]").forEach((card) => card.classList.remove("is-hovered"));
-            deckState.hoveredIdx = -1;
-          };
-        } else {
-          setDeckControlsVisible(true);
-          container.onmouseleave = null;
-          container.className = "relative h-[370px] w-full sm:h-[410px] xl:h-full xl:min-h-[410px]";
-
-          const loopCards = [...cards, ...cards];
-          container.innerHTML = `
-            <div id="games-carousel-track" class="no-scrollbar flex h-full w-full gap-3 overflow-x-auto px-1 py-1">
-              ${loopCards
-                .map((c, idx) => {
-                  const isClone = idx >= cards.length;
-                  const mediaHtml = c.image
-                    ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.title)}" loading="lazy" class="absolute inset-0 h-full w-full object-cover ${c.pos} opacity-95 grayscale-0 contrast-[1.05] transition-transform duration-500 group-hover:scale-105" />`
-                    : `<div class="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_38%,rgba(249,115,22,0.22),rgba(10,10,14,0.95)_70%)] px-3 pb-12 text-center"><span class="text-lg font-black uppercase tracking-widest text-primary/70">${escapeHtml(c.shortLabel)}</span></div>`;
-                  return `
-                    <a
-                      href="${escapeHtml(c.href)}"
-                      ${isClone ? 'aria-hidden="true"' : ""}
-                      class="game-showcase-card group relative flex h-full w-[170px] shrink-0 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-3.5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/75 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] sm:w-[185px] xl:w-[188px]"
-                    >
-                      ${mediaHtml}
-                      <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/45 to-transparent" aria-hidden="true"></div>
-                      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-primary/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true"></div>
-                      <div class="relative z-10 text-center">
-                        <div class="mx-auto mb-2 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
-                        <h3 class="text-xs font-black uppercase tracking-[0.08em] text-white sm:text-[13px]">${escapeHtml(c.title)}</h3>
-                        <p class="mt-0.5 truncate text-[10px] font-medium text-zinc-400">${escapeHtml(c.subtitle)}</p>
-                      </div>
-                      <span class="relative z-10 mt-1.5 flex items-center justify-end gap-1 text-[10px] font-semibold text-zinc-400 transition-colors group-hover:text-primary">
-                        <span>Abrir Loja</span>
-                        <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i>
-                      </span>
-                    </a>
-                  `;
-                })
-                .join("")}
-            </div>
-          `;
-
-          requestAnimationFrame(() => {
-            const track = document.getElementById("games-carousel-track");
-            if (track && focusIdx > 0) {
-              const cardStep = 200;
-              track.scrollLeft = focusIdx * cardStep;
-            }
-            startDeckAutoScroll();
-          });
-        }
+        requestAnimationFrame(() => startDeckAutoScroll());
       }
 
       (function bindDeckInteractions() {
         const wrap = document.getElementById("home-games-showcase-wrap");
         const prevBtn = document.getElementById("games-prev-btn");
         const nextBtn = document.getElementById("games-next-btn");
-        const collapseBtn = document.getElementById("games-collapse-btn");
 
         if (wrap) {
           wrap.addEventListener("mouseenter", () => {
@@ -1015,31 +875,6 @@
         nextBtn?.addEventListener("click", (e) => {
           e.stopPropagation();
           scrollDeckBy(200);
-        });
-        collapseBtn?.addEventListener("click", (e) => {
-          e.stopPropagation();
-          setDeckMode("stacked");
-        });
-
-        document.addEventListener("click", (e) => {
-          if (deckState.mode === "expanded" && wrap && !wrap.contains(e.target)) {
-            setDeckMode("stacked");
-          }
-        });
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && deckState.mode === "expanded") {
-            setDeckMode("stacked");
-          }
-        });
-
-        let resizeTimer = null;
-        window.addEventListener("resize", () => {
-          if (deckState.mode !== "stacked") return;
-          clearTimeout(resizeTimer);
-          resizeTimer = setTimeout(() => {
-            renderHomeGameCards();
-            lucide.createIcons();
-          }, 120);
         });
       })();
 
