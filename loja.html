@@ -1486,6 +1486,7 @@
       const urlParams = new URLSearchParams(window.location.search);
       const paramGame = urlParams.get("game");
       const paramCat = urlParams.get("cat");
+      const paramCoupon = urlParams.get("coupon");
       if (paramGame) {
         const foundGame = STORE.games.find((g) => g.id === paramGame);
         if (foundGame) {
@@ -1498,6 +1499,16 @@
       }
 
       renderAll();
+      if (paramCoupon) {
+        applyCouponCode(paramCoupon);
+      }
+      if (window.PhoenixSync && paramCoupon) {
+        window.PhoenixSync.onSync((ev) => {
+          if (ev.type === "COUPONS_UPDATED" && !state.appliedCoupon) {
+            applyCouponCode(paramCoupon, { silentSuccess: true });
+          }
+        });
+      }
       setTimeout(() => maybeShowPromoPopup({ force: false }), 500);
     </script>
   </body>

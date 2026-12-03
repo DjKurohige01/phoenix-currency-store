@@ -513,6 +513,37 @@
       </span>
     </a>
 
+    <!-- Pop-up Promocional de Desconto (Gerenciado no Admin) -->
+    <div id="promo-popup-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <div class="relative w-full max-w-lg overflow-hidden rounded-3xl border border-primary/40 bg-[#121218] shadow-[0_25px_70px_-15px_rgba(249,115,22,0.35)]">
+        <button
+          id="promo-popup-close"
+          type="button"
+          aria-label="Fechar pop-up"
+          class="absolute right-3.5 top-3.5 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-zinc-200 backdrop-blur-md transition-colors hover:border-primary hover:text-white"
+        >
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+
+        <div id="promo-popup-img-wrap" class="hidden bg-black/40">
+          <img id="promo-popup-img" src="" alt="Promoção PhoenixStore" class="max-h-[380px] w-full object-contain" />
+        </div>
+
+        <div id="promo-popup-body" class="hidden p-6 text-center">
+          <h3 id="promo-popup-title" class="hidden text-xl font-extrabold text-white"></h3>
+          <p id="promo-popup-subtitle" class="mt-2 hidden text-xs leading-relaxed text-zinc-300 sm:text-sm"></p>
+          <button
+            id="promo-popup-cta-btn"
+            type="button"
+            class="mt-5 hidden w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-xs font-bold text-white transition-all hover:bg-orange-600 sm:text-sm"
+          ></button>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./catalog-config.js"></script>
+    <script src="./store-sync.js"></script>
     <script>
       const introVideo = document.getElementById("phoenix-intro-video");
       const playBtn = document.getElementById("video-play-btn");
@@ -572,7 +603,96 @@
         });
       }
 
+      const promoModal = document.getElementById("promo-popup-modal");
+      function closePromoPopup() {
+        if (!promoModal) return;
+        promoModal.classList.add("hidden");
+        promoModal.classList.remove("flex");
+      }
+      document.getElementById("promo-popup-close")?.addEventListener("click", closePromoPopup);
+      promoModal?.addEventListener("click", (e) => {
+        if (e.target === promoModal) closePromoPopup();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closePromoPopup();
+      });
+
+      function maybeShowPromoPopup({ force = false } = {}) {
+        if (!promoModal || !window.PhoenixSync || typeof window.PhoenixSync.getPromoPopup !== "function") return;
+        const pop = window.PhoenixSync.getPromoPopup();
+        if (!pop.enabled || (!pop.imageData && !pop.title)) return;
+
+        const seenKey = `phx_promo_seen_${pop.updatedAt || "1"}`;
+        if (!force && pop.frequency !== "always" && sessionStorage.getItem(seenKey)) return;
+
+        const imgWrap = document.getElementById("promo-popup-img-wrap");
+        const imgEl = document.getElementById("promo-popup-img");
+        const bodyEl = document.getElementById("promo-popup-body");
+        const titleEl = document.getElementById("promo-popup-title");
+        const subEl = document.getElementById("promo-popup-subtitle");
+        const ctaBtn = document.getElementById("promo-popup-cta-btn");
+
+        if (pop.imageData) {
+          imgEl.src = pop.imageData;
+          imgWrap.classList.remove("hidden");
+        } else {
+          imgWrap.classList.add("hidden");
+        }
+
+        const hasTextOrBtn = Boolean(pop.title || pop.subtitle || pop.couponCode || pop.ctaText);
+        if (hasTextOrBtn) {
+          bodyEl.classList.remove("hidden");
+          if (pop.title) {
+            titleEl.textContent = pop.title;
+            titleEl.classList.remove("hidden");
+          } else {
+            titleEl.classList.add("hidden");
+          }
+          if (pop.subtitle) {
+            subEl.textContent = pop.subtitle;
+            subEl.classList.remove("hidden");
+          } else {
+            subEl.classList.add("hidden");
+          }
+
+          const ctaLabel = pop.ctaText || (pop.couponCode ? `Aplicar Cupom ${pop.couponCode}` : "");
+          if (ctaLabel) {
+            ctaBtn.textContent = ctaLabel;
+            ctaBtn.classList.remove("hidden");
+            ctaBtn.classList.add("inline-flex");
+            ctaBtn.onclick = () => {
+              if (pop.couponCode) {
+                window.location.href = `./loja.html?coupon=${encodeURIComponent(pop.couponCode)}`;
+              } else if (pop.ctaUrl) {
+                window.location.href = pop.ctaUrl;
+              } else {
+                closePromoPopup();
+              }
+            };
+          } else {
+            ctaBtn.classList.add("hidden");
+            ctaBtn.classList.remove("inline-flex");
+          }
+        } else {
+          bodyEl.classList.add("hidden");
+        }
+
+        promoModal.classList.remove("hidden");
+        promoModal.classList.add("flex");
+        lucide.createIcons();
+        sessionStorage.setItem(seenKey, "1");
+      }
+
+      if (window.PhoenixSync) {
+        const ref = window.PHOENIX_STORE_DATA || { settings: {}, games: [], categories: [], products: [] };
+        window.PhoenixSync.hydrateStore(ref, () => maybeShowPromoPopup({ force: false }));
+        window.PhoenixSync.onSync((ev) => {
+          if (ev.type === "POPUP_UPDATED") maybeShowPromoPopup({ force: false });
+        });
+      }
+
       lucide.createIcons();
+      setTimeout(() => maybeShowPromoPopup({ force: false }), 500);
     </script>
   </body>
 </html>
