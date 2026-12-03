@@ -123,12 +123,13 @@
     <!-- Header Editorial Limpo -->
     <header class="sticky top-0 z-40 bg-gradient-to-b from-[#09090c]/90 to-[#09090c]/55 backdrop-blur-lg">
       <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6 lg:px-10">
-        <a href="#" class="flex items-center gap-3">
+        <a href="./index.html" class="flex items-center gap-3">
           <img src="./assets/phoenix-logo.png" alt="PhoenixStore" class="h-10 w-auto" />
         </a>
 
         <nav class="hidden items-center gap-8 text-[13px] font-medium text-zinc-300 md:flex">
-          <a href="#catalogo" class="transition-colors hover:text-white">Catálogo</a>
+          <a href="./index.html" class="transition-colors hover:text-white">Quem Somos</a>
+          <a href="./loja.html" class="font-semibold text-primary transition-colors">Loja</a>
           <a href="#como-funciona" class="transition-colors hover:text-white">Entrega</a>
           <a href="#duvidas" class="transition-colors hover:text-white">Dúvidas</a>
         </nav>
@@ -157,6 +158,19 @@
             </span>
           </button>
         </div>
+      </div>
+
+      <!-- Navegação compacta mobile -->
+      <div class="flex items-center justify-center gap-2 px-4 pb-2.5 text-xs md:hidden">
+        <a href="./index.html" class="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1 font-medium text-zinc-300">
+          Quem Somos
+        </a>
+        <a href="./loja.html" class="rounded-full bg-primary px-3.5 py-1 font-bold text-white">
+          Loja
+        </a>
+        <a href="#como-funciona" class="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1 font-medium text-zinc-300">
+          Entrega
+        </a>
       </div>
     </header>
 
@@ -1468,6 +1482,21 @@
           if (ev.type === "COUPONS_UPDATED") renderCart();
         });
       }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramGame = urlParams.get("game");
+      const paramCat = urlParams.get("cat");
+      if (paramGame) {
+        const foundGame = STORE.games.find((g) => g.id === paramGame);
+        if (foundGame) {
+          state.activeGameId = foundGame.id;
+          if (foundGame.leagues && foundGame.leagues.length > 0) state.activeLeagueId = foundGame.leagues[0].id;
+        }
+      }
+      if (paramCat && ["currency", "services", "items", "all"].includes(paramCat)) {
+        state.activeCategoryId = paramCat;
+      }
+
       renderAll();
       setTimeout(() => maybeShowPromoPopup({ force: false }), 500);
     </script>
