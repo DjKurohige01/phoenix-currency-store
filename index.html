@@ -75,6 +75,32 @@
       .game-showcase-card {
         transition: flex 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
       }
+      @keyframes phoenix-marquee {
+        0% {
+          transform: translate3d(0, 0, 0);
+        }
+        100% {
+          transform: translate3d(-50%, 0, 0);
+        }
+      }
+      .reviews-marquee-mask {
+        overflow: hidden;
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+      }
+      .reviews-marquee-track {
+        animation: phoenix-marquee 60s linear infinite;
+        will-change: transform;
+      }
+      .reviews-marquee-mask:hover .reviews-marquee-track,
+      .reviews-marquee-mask:focus-within .reviews-marquee-track {
+        animation-play-state: paused;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .reviews-marquee-track {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body class="relative isolate min-h-screen overflow-x-hidden">
@@ -94,6 +120,7 @@
         <nav class="hidden items-center gap-8 text-[13px] font-medium text-zinc-300 md:flex">
           <a href="./index.html" class="font-semibold text-primary transition-colors">Quem Somos</a>
           <a href="./loja.html" class="transition-colors hover:text-white">Loja</a>
+          <a href="#referencias" class="transition-colors hover:text-white">Referências</a>
           <a href="./loja.html#como-funciona" class="transition-colors hover:text-white">Entrega</a>
           <a href="./loja.html#duvidas" class="transition-colors hover:text-white">Dúvidas</a>
         </nav>
@@ -474,6 +501,40 @@
     </section>
 
     <!-- ==================================================================== -->
+    <!-- NOSSAS REFERÊNCIAS (CARROSSEL CONTÍNUO COM PAUSA NO HOVER)           -->
+    <!-- ==================================================================== -->
+    <section id="referencias" class="scroll-mt-20 relative w-full py-12 lg:py-16">
+      <div class="mx-auto max-w-[1440px] px-4 text-center sm:px-6 lg:px-10">
+        <span class="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
+          <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
+          Referências Verificadas
+        </span>
+        <h2 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          O que nossos clientes falam
+        </h2>
+        <p class="mt-2 text-sm text-zinc-400 sm:text-base">
+          Avaliações reais de jogadores que compram e confiam na PhoenixStore. Passe o mouse para pausar.
+        </p>
+
+        <div class="mt-5 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+          <div class="flex items-center gap-1 text-primary" aria-label="5 de 5 estrelas">
+            <i data-lucide="star" class="h-4 w-4 fill-current"></i>
+            <i data-lucide="star" class="h-4 w-4 fill-current"></i>
+            <i data-lucide="star" class="h-4 w-4 fill-current"></i>
+            <i data-lucide="star" class="h-4 w-4 fill-current"></i>
+            <i data-lucide="star" class="h-4 w-4 fill-current"></i>
+          </div>
+          <span class="h-3.5 w-px bg-white/15"></span>
+          <span class="text-xs font-semibold text-zinc-200">+1.000 negociações no Discord</span>
+        </div>
+      </div>
+
+      <div class="reviews-marquee-mask relative mx-auto mt-10 w-full max-w-[1600px]">
+        <div id="reviews-marquee-track" class="reviews-marquee-track flex w-max gap-4 px-4 py-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
     <!-- CTA FINAL                                                            -->
     <!-- ==================================================================== -->
     <section class="w-full px-4 py-12 text-center sm:px-6 lg:py-16">
@@ -729,6 +790,63 @@
         });
       }
 
+      const REVIEWS = [
+        { name: "Marvin", date: "17/03/2026", avatar: "./assets/reviews/av-01.jpg", text: "Compra feita pelo pix e pelo cartão. Satisfação demais!" },
+        { name: "Razi", date: "23/09/2025", avatar: "./assets/reviews/av-02.jpg", text: "Se alguém disser que não é o melhor tá mentindo." },
+        { name: "Zitovisky", date: "21/07/2025", avatar: "./assets/reviews/av-03.jpg", text: "Excelente atendimento. Preço e serviços. Recomendo até para casar e constituir família." },
+        { name: "pablocav", date: "17/05/2025", avatar: "./assets/reviews/av-04.jpg", text: "Excelente compra! Bom preço e entrega programada. Nota 1000!" },
+        { name: "Kowalki", date: "29/03/2025", avatar: "./assets/reviews/av-05.jpg", text: "4 compras seguidas com entregas rápidas e atendimento rápido." },
+        { name: "Gordo-Imenso", date: "15/06/2024", avatar: "./assets/reviews/av-06.jpg", text: "Imagina um cara daora, 100% confiável, rapidão e ainda te dá todo suporte caso necessário. O nome dele é RAFA, muito top, RECOMENDO DEMAIS!" },
+        { name: "Yurik", date: "24/06/2024", avatar: "./assets/reviews/av-07.jpg", text: "Rápido e top demais!" },
+        { name: "Elfo", date: "12/07/2024", avatar: "./assets/reviews/av-08.jpg", text: "O cara é bala!" },
+        { name: "INRVS", date: "30/07/2024", avatar: "./assets/reviews/av-09.jpg", text: "Ligeiro ❤️" },
+        { name: "Baba Yaga", date: "30/07/2024", avatar: "./assets/reviews/av-10.jpg", text: "Brabo demais!" },
+        { name: "leox", date: "26/11/2023", avatar: "./assets/reviews/av-11.jpg", text: "Melhor vendedor disparado, super gente boa e rápido, recomendo dms!" },
+        { name: "Felipe", date: "20/11/2023", avatar: "./assets/reviews/av-12.jpg", text: "Top, fiz duas compras e as duas foram bem tranquilas, RECOMENDO D+!" },
+        { name: "LsStore", date: "29/10/2023", avatar: "./assets/reviews/av-13.jpg", text: "Confiança máxima, referência no RMT." },
+        { name: "Milluk", date: "28/10/2023", avatar: "./assets/reviews/av-14.jpg", text: "Sempre responde rápido, super atencioso e confiável." }
+      ];
+
+      function renderReviewsMarquee() {
+        const track = document.getElementById("reviews-marquee-track");
+        if (!track) return;
+        const items = [...REVIEWS, ...REVIEWS];
+        track.innerHTML = items.map((r, idx) => {
+          const isClone = idx >= REVIEWS.length;
+          return `
+            <article ${isClone ? 'aria-hidden="true"' : ""} class="group relative flex w-[300px] shrink-0 flex-col justify-between rounded-2xl border border-white/10 bg-[#101014]/90 p-5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.75)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_20px_42px_-12px_rgba(249,115,22,0.22)] sm:w-[340px]">
+              <div>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img src="${r.avatar}" alt="${r.name}" width="40" height="40" loading="lazy" class="h-10 w-10 shrink-0 rounded-full border border-primary/35 object-cover" />
+                    <div class="min-w-0 text-left">
+                      <div class="truncate text-sm font-bold text-white">${r.name}</div>
+                      <div class="text-[11px] font-medium text-zinc-500">${r.date}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-0.5 text-primary shrink-0">
+                    <i data-lucide="star" class="h-3.5 w-3.5 fill-current"></i>
+                    <i data-lucide="star" class="h-3.5 w-3.5 fill-current"></i>
+                    <i data-lucide="star" class="h-3.5 w-3.5 fill-current"></i>
+                    <i data-lucide="star" class="h-3.5 w-3.5 fill-current"></i>
+                    <i data-lucide="star" class="h-3.5 w-3.5 fill-current"></i>
+                  </div>
+                </div>
+                <p class="mt-4 text-left text-sm leading-relaxed text-zinc-200">"${r.text}"</p>
+              </div>
+              <div class="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-[11px] text-zinc-500">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-zinc-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
+                  Compra verificada
+                </span>
+                <span>Discord</span>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      renderReviewsMarquee();
       lucide.createIcons();
       setTimeout(() => maybeShowPromoPopup({ force: false }), 500);
     </script>
