@@ -877,7 +877,7 @@
           container.className = "deck-stage relative h-[370px] w-full sm:h-[410px] xl:h-full xl:min-h-[410px]";
 
           const N = cards.length;
-          const cardW = N <= 1 ? 100 : window.innerWidth < 640 ? 60 : 46;
+          const cardW = N <= 1 ? 100 : window.innerWidth < 640 ? 48 : 31;
           const step = N > 1 ? (100 - cardW) / (N - 1) : 0;
 
           container.innerHTML = cards
@@ -892,17 +892,17 @@
                   href="${escapeHtml(c.href)}"
                   data-deck-idx="${i}"
                   style="left: ${(i * step).toFixed(3)}%; width: ${cardW}%; z-index: ${20 - i};"
-                  class="deck-card-stacked group flex flex-col justify-end overflow-hidden rounded-3xl border ${isFront ? "border-primary/50" : "border-white/10"} bg-[#08080b] p-4"
+                  class="deck-card-stacked group flex flex-col justify-end overflow-hidden rounded-3xl border ${isFront ? "border-primary/50" : "border-white/10"} bg-[#08080b] p-3.5"
                 >
                   ${mediaHtml}
                   <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/45 to-transparent" aria-hidden="true"></div>
                   <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-primary/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true"></div>
                   <div class="relative z-10 text-center">
-                    <div class="mx-auto mb-2.5 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
-                    <h3 class="text-sm font-black uppercase tracking-[0.1em] text-white sm:text-base">${escapeHtml(c.title)}</h3>
-                    <p class="mt-0.5 truncate text-[11px] font-medium text-zinc-400">${escapeHtml(c.subtitle)}</p>
+                    <div class="mx-auto mb-2 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
+                    <h3 class="text-xs font-black uppercase tracking-[0.08em] text-white sm:text-[13px]">${escapeHtml(c.title)}</h3>
+                    <p class="mt-0.5 truncate text-[10px] font-medium text-zinc-400">${escapeHtml(c.subtitle)}</p>
                   </div>
-                  <span class="relative z-10 mt-2 flex justify-end text-zinc-400 transition-colors group-hover:text-primary">
+                  <span class="relative z-10 mt-1.5 flex justify-end text-zinc-400 transition-colors group-hover:text-primary">
                     <i data-lucide="maximize-2" class="h-3.5 w-3.5"></i>
                   </span>
                 </a>
@@ -948,17 +948,17 @@
                     <a
                       href="${escapeHtml(c.href)}"
                       ${isClone ? 'aria-hidden="true"' : ""}
-                      class="game-showcase-card group relative flex h-full w-[215px] shrink-0 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/75 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] sm:w-[230px] xl:w-[225px]"
+                      class="game-showcase-card group relative flex h-full w-[170px] shrink-0 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-3.5 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/75 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] sm:w-[185px] xl:w-[188px]"
                     >
                       ${mediaHtml}
                       <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/45 to-transparent" aria-hidden="true"></div>
                       <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-primary/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true"></div>
                       <div class="relative z-10 text-center">
-                        <div class="mx-auto mb-2.5 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
-                        <h3 class="text-sm font-black uppercase tracking-[0.1em] text-white sm:text-base">${escapeHtml(c.title)}</h3>
-                        <p class="mt-0.5 truncate text-[11px] font-medium text-zinc-400">${escapeHtml(c.subtitle)}</p>
+                        <div class="mx-auto mb-2 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
+                        <h3 class="text-xs font-black uppercase tracking-[0.08em] text-white sm:text-[13px]">${escapeHtml(c.title)}</h3>
+                        <p class="mt-0.5 truncate text-[10px] font-medium text-zinc-400">${escapeHtml(c.subtitle)}</p>
                       </div>
-                      <span class="relative z-10 mt-2 flex items-center justify-end gap-1 text-[11px] font-semibold text-zinc-400 transition-colors group-hover:text-primary">
+                      <span class="relative z-10 mt-1.5 flex items-center justify-end gap-1 text-[10px] font-semibold text-zinc-400 transition-colors group-hover:text-primary">
                         <span>Abrir Loja</span>
                         <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i>
                       </span>
@@ -972,7 +972,7 @@
           requestAnimationFrame(() => {
             const track = document.getElementById("games-carousel-track");
             if (track && focusIdx > 0) {
-              const cardStep = 238;
+              const cardStep = 200;
               track.scrollLeft = focusIdx * cardStep;
             }
             startDeckAutoScroll();
@@ -1010,11 +1010,11 @@
 
         prevBtn?.addEventListener("click", (e) => {
           e.stopPropagation();
-          scrollDeckBy(-242);
+          scrollDeckBy(-200);
         });
         nextBtn?.addEventListener("click", (e) => {
           e.stopPropagation();
-          scrollDeckBy(242);
+          scrollDeckBy(200);
         });
         collapseBtn?.addEventListener("click", (e) => {
           e.stopPropagation();
