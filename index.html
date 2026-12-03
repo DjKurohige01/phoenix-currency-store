@@ -186,7 +186,7 @@
     </section>
 
     <!-- ==================================================================== -->
-    <!-- JOGOS & SERVIÇOS AO LADO DO VÍDEO (VÍDEO 1º NO MOBILE / CENTRO NO PC)-->
+    <!-- VÍDEO À ESQUERDA + 4 CARDS DE JOGOS & SERVIÇOS À DIREITA (PC)       -->
     <!-- ==================================================================== -->
     <section id="jogos-servicos" class="relative w-full px-4 py-6 sm:px-6 lg:px-10 xl:px-12">
       <div class="mb-4 flex items-center justify-between px-1">
@@ -199,9 +199,9 @@
         </a>
       </div>
 
-      <div class="grid w-full grid-cols-1 items-stretch gap-4 xl:grid-cols-12 xl:gap-5">
-        <!-- Vídeo Central (1º no celular/tablet, centro no desktop) -->
-        <div class="order-1 flex items-center xl:order-2 xl:col-span-6">
+      <div class="grid w-full grid-cols-1 items-stretch gap-5 xl:grid-cols-12 xl:gap-6">
+        <!-- Vídeo à Esquerda (1º no celular/tablet, esquerda no desktop) -->
+        <div class="order-1 flex items-center xl:col-span-6">
           <div class="relative w-full">
             <div
               class="pointer-events-none absolute -inset-3 rounded-[34px] bg-primary/15 blur-3xl"
@@ -256,23 +256,23 @@
           </div>
         </div>
 
-        <!-- Cards Esquerda (Path of Exile 2 & Path of Exile 1) -->
-        <div class="order-2 flex min-h-[290px] gap-3 sm:min-h-[360px] xl:order-1 xl:col-span-3 xl:min-h-0">
+        <!-- 4 Cards à Direita (2x2 abaixo no celular/tablet, linha única à direita no desktop) -->
+        <div class="order-2 grid grid-cols-2 gap-3 xl:col-span-6 xl:flex xl:flex-row">
           <a
             href="./loja.html?game=poe2&cat=currency"
-            class="game-showcase-card group relative flex flex-1 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/70 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] xl:hover:flex-[1.35]"
+            class="game-showcase-card group relative flex min-h-[280px] flex-1 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/70 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] sm:min-h-[340px] xl:min-h-0 xl:hover:flex-[1.6]"
           >
             <img
               src="./assets/card-poe2.jpg"
-              alt="Path of Exile 2"
-              class="absolute inset-0 h-full w-full object-cover object-top opacity-80 grayscale-[35%] transition-all duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0"
+              alt="Path of Exile 2 — Gemling Legionnaire"
+              class="absolute inset-0 h-full w-full object-cover object-center opacity-85 grayscale-[25%] contrast-[1.06] transition-all duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0"
             />
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/50 to-transparent" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/45 to-transparent" aria-hidden="true"></div>
             <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-primary/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true"></div>
 
             <div class="relative z-10 text-center">
               <div class="mx-auto mb-3 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
-              <h3 class="text-sm font-black uppercase tracking-[0.14em] text-white sm:text-base">Path of Exile 2</h3>
+              <h3 class="text-sm font-black uppercase tracking-[0.12em] text-white sm:text-base">Path of Exile 2</h3>
               <p class="mt-1 text-[11px] font-medium text-zinc-400">Currency • Gold • Itens</p>
             </div>
             <span class="relative z-10 mt-2 flex justify-end text-zinc-400 transition-colors group-hover:text-primary">
@@ -282,44 +282,41 @@
 
           <a
             href="./loja.html?game=poe1&cat=currency"
-            class="game-showcase-card group relative flex flex-1 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/70 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] xl:hover:flex-[1.35]"
+            class="game-showcase-card group relative flex min-h-[280px] flex-1 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/70 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] sm:min-h-[340px] xl:min-h-0 xl:hover:flex-[1.6]"
           >
             <img
               src="./assets/card-poe1.jpg"
-              alt="Path of Exile 1"
-              class="absolute inset-0 h-full w-full object-cover object-top opacity-80 grayscale-[35%] transition-all duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0"
+              alt="Path of Exile 1 — Gladiator"
+              class="absolute inset-0 h-full w-full object-cover object-bottom opacity-85 grayscale-[25%] contrast-[1.06] transition-all duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0"
             />
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/50 to-transparent" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/45 to-transparent" aria-hidden="true"></div>
             <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-primary/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true"></div>
 
             <div class="relative z-10 text-center">
               <div class="mx-auto mb-3 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
-              <h3 class="text-sm font-black uppercase tracking-[0.14em] text-white sm:text-base">Path of Exile 1</h3>
+              <h3 class="text-sm font-black uppercase tracking-[0.12em] text-white sm:text-base">Path of Exile 1</h3>
               <p class="mt-1 text-[11px] font-medium text-zinc-400">Divine • Mirror • Liga</p>
             </div>
             <span class="relative z-10 mt-2 flex justify-end text-zinc-400 transition-colors group-hover:text-primary">
               <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
             </span>
           </a>
-        </div>
 
-        <!-- Cards Direita (Diablo IV & Boost / Services) -->
-        <div class="order-3 flex min-h-[290px] gap-3 sm:min-h-[360px] xl:order-3 xl:col-span-3 xl:min-h-0">
           <a
             href="./loja.html?game=diablo4&cat=currency"
-            class="game-showcase-card group relative flex flex-1 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/70 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] xl:hover:flex-[1.35]"
+            class="game-showcase-card group relative flex min-h-[280px] flex-1 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/70 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] sm:min-h-[340px] xl:min-h-0 xl:hover:flex-[1.6]"
           >
             <img
               src="./assets/card-diablo4.jpg"
-              alt="Diablo IV"
-              class="absolute inset-0 h-full w-full object-cover object-top opacity-80 grayscale-[35%] transition-all duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0"
+              alt="Diablo IV — Lilith"
+              class="absolute inset-0 h-full w-full object-cover object-top opacity-85 grayscale-[25%] contrast-[1.06] transition-all duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0"
             />
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/50 to-transparent" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/45 to-transparent" aria-hidden="true"></div>
             <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-primary/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true"></div>
 
             <div class="relative z-10 text-center">
               <div class="mx-auto mb-3 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
-              <h3 class="text-sm font-black uppercase tracking-[0.14em] text-white sm:text-base">Diablo IV</h3>
+              <h3 class="text-sm font-black uppercase tracking-[0.12em] text-white sm:text-base">Diablo IV</h3>
               <p class="mt-1 text-[11px] font-medium text-zinc-400">Gold • Boss Mats • Em Breve</p>
             </div>
             <span class="relative z-10 mt-2 flex justify-end text-zinc-400 transition-colors group-hover:text-primary">
@@ -329,19 +326,19 @@
 
           <a
             href="./loja.html?game=poe2&cat=services"
-            class="game-showcase-card group relative flex flex-1 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/70 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] xl:hover:flex-[1.35]"
+            class="game-showcase-card group relative flex min-h-[280px] flex-1 flex-col justify-end overflow-hidden rounded-3xl border border-white/10 bg-[#08080b] p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] hover:border-primary/70 hover:shadow-[0_24px_60px_-14px_rgba(249,115,22,0.35)] sm:min-h-[340px] xl:min-h-0 xl:hover:flex-[1.6]"
           >
             <img
               src="./assets/card-services.jpg"
               alt="Boost e Services"
-              class="absolute inset-0 h-full w-full object-cover object-top opacity-80 grayscale-[35%] transition-all duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0"
+              class="absolute inset-0 h-full w-full object-cover object-top opacity-85 grayscale-[25%] contrast-[1.06] transition-all duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:grayscale-0"
             />
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/50 to-transparent" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07070a] via-[#07070a]/45 to-transparent" aria-hidden="true"></div>
             <div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-primary/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true"></div>
 
             <div class="relative z-10 text-center">
               <div class="mx-auto mb-3 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/80 to-transparent"></div>
-              <h3 class="text-sm font-black uppercase tracking-[0.14em] text-white sm:text-base">Boost &amp; Services</h3>
+              <h3 class="text-sm font-black uppercase tracking-[0.12em] text-white sm:text-base">Boost &amp; Services</h3>
               <p class="mt-1 text-[11px] font-medium text-zinc-400">Leveling • Carry • Builds</p>
             </div>
             <span class="relative z-10 mt-2 flex justify-end text-zinc-400 transition-colors group-hover:text-primary">
