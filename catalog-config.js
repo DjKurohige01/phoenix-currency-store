@@ -422,7 +422,7 @@
   ];
 
   const PRODUCTS_GAMES_A = [
-    ext("d4-gold-1b", "diablo4", "currency", "Diablo 4 Gold", "1 Billion Gold", 1, 1, [1, 10, 50, 100], { iconFile: "d4-gold.webp", subtitle: "Gold para Season 16 Softcore e Eternal Realm" }),
+    ext("d4-gold-1b", "diablo4", "currency", "Diablo 4 Gold", "1 Billion Gold", 1, 1, [1, 10, 50, 100], { iconFile: "d4-gold.png", largeIcon: true, subtitle: "Gold para Season 16 Softcore e Eternal Realm" }),
     ext("d4-s16-superior-lair-keys", "diablo4", "items", "S16 Superior Lair Keys", "1x Chave de Boss", 1, 1, [1, 10, 50, 100], { iconFile: "d4-superior-lair-keys.png", largeIcon: true }),
     ext("d4-s16-greater-lair-key", "diablo4", "items", "Season 16 Greater Lair Key", "1x Chave de Boss", 1, 1, [1, 10, 50, 100], { iconFile: "d4-greater-lair-key.png", largeIcon: true }),
     ext("d4-s16-lair-key", "diablo4", "items", "S16 Lair Key", "1x Chave de Boss", 1, 1, [1, 10, 50, 100], { iconFile: "d4-lair-key.png", largeIcon: true }),
