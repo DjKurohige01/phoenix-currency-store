@@ -292,6 +292,45 @@
         if (e.target.id === "adm-modal-backdrop") closeModal();
       });
 
+      function compressIconFile(file) {
+        const MAX_DIM = 256;
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type || !file.type.startsWith("image/")) {
+            reject(new Error("Selecione um arquivo de imagem válido (PNG, WEBP, JPG ou GIF)."));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Falha ao ler a imagem selecionada."));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Imagem corrompida ou formato não suportado."));
+            img.onload = () => {
+              let w = img.width || 64;
+              let h = img.height || 64;
+              const ratio = Math.min(MAX_DIM / w, MAX_DIM / h, 1);
+              w = Math.max(1, Math.round(w * ratio));
+              h = Math.max(1, Math.round(h * ratio));
+
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.clearRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+
+              let dataUrl = canvas.toDataURL("image/webp", 0.9);
+              if (!dataUrl.startsWith("data:image/webp;base64,")) {
+                dataUrl = canvas.toDataURL("image/png");
+              }
+              const sizeKB = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+              resolve({ dataUrl, width: w, height: h, sizeKB });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
       // ======================================================================
       // LOGIN / SESSÃO ADMIN
       // ======================================================================
@@ -822,13 +861,22 @@
                 Edite valores, quantidade em estoque e status direto na tabela ou adicione novas Currencies, Serviços (Leveling/Boost) e Itens.
               </p>
             </div>
-            <button
-              type="button"
-              id="btn-new-product"
-              class="glow-btn inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-extrabold text-primary-foreground"
-            >
-              <i data-lucide="plus" class="h-4 w-4"></i> + Novo Produto / Serviço
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="btn-icon-library"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-xs font-extrabold text-primary transition-colors hover:bg-primary/20"
+              >
+                <i data-lucide="image" class="h-4 w-4"></i> Biblioteca de Ícones
+              </button>
+              <button
+                type="button"
+                id="btn-new-product"
+                class="glow-btn inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-extrabold text-primary-foreground"
+              >
+                <i data-lucide="plus" class="h-4 w-4"></i> + Novo Produto / Serviço
+              </button>
+            </div>
           </div>
 
           <!-- Filtros -->
@@ -871,12 +919,20 @@
               <tbody class="divide-y divide-border/60">
                 ${products
                   .map((p) => {
-                    const iconSrc = p.iconFile ? `./assets/icons/${p.iconFile}` : p.imageUrl || "./assets/favicon.png";
+                    const iconSrc = PS.resolveProductIcon(p);
                     return `
                       <tr class="hover:bg-background/40">
                         <td class="px-4 py-3">
                           <div class="flex items-center gap-3">
-                            <img src="${PS.escapeHtml(iconSrc)}" class="h-9 w-9 rounded-lg border border-border bg-background object-contain p-1" />
+                            <button
+                              type="button"
+                              data-qp-icon="${PS.escapeHtml(p.id)}"
+                              title="Carregar, alterar ou remover imagem deste produto"
+                              class="group relative h-10 w-10 shrink-0 rounded-lg border border-border bg-background p-1 transition-colors hover:border-primary"
+                            >
+                              <img src="${PS.escapeHtml(iconSrc)}" onerror="this.onerror=null;this.src='./assets/favicon.png'" class="h-full w-full rounded object-contain" />
+                              <span class="pointer-events-none absolute -right-1 -bottom-1 hidden h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] text-black shadow group-hover:flex">✏️</span>
+                            </button>
                             <div>
                               <p class="font-extrabold text-white">${PS.escapeHtml(p.name)}</p>
                               <p class="text-[11px] text-muted-foreground">${PS.escapeHtml(p.unitLabel)}</p>
@@ -927,7 +983,18 @@
           renderActiveTab();
         });
 
+        document.getElementById("btn-icon-library").addEventListener("click", () => {
+          openIconLibraryModal(() => {
+            closeModal();
+            renderActiveTab();
+          });
+        });
+
         document.getElementById("btn-new-product").addEventListener("click", () => openProductModal(null));
+
+        container.querySelectorAll("[data-qp-icon]").forEach((btn) => {
+          btn.addEventListener("click", () => openProductModal(btn.getAttribute("data-qp-icon"), { focusIcon: true }));
+        });
 
         container.querySelectorAll("[data-qp-save]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -958,11 +1025,11 @@
         });
       }
 
-      function openProductModal(productId) {
+      function openProductModal(productId, options = {}) {
         const data = PS.getMergedStoreData();
         const games = data.games || [];
         const existing = productId ? (data.products || []).find((p) => p.id === productId) : null;
-        const p = existing || {
+        const baseProduct = existing || {
           id: "",
           gameId: games[0]?.id || "poe2",
           categoryId: "currency",
@@ -976,10 +1043,53 @@
           stockQty: 999,
           stockStatus: "Estoque Imediato",
           iconFile: "poe2-divine.png",
+          imageUrl: null,
+          largeIcon: false,
           rarityColor: "orange",
           quickPresets: [1, 5, 10, 20],
           highlights: ["Entrega rápida no seu Hideout", "5% OFF automático no PIX"],
         };
+        const p = options.draft ? { ...baseProduct, ...options.draft } : baseProduct;
+
+        let selectedIconFile = p.iconFile || null;
+        let selectedImageUrl = p.imageUrl || null;
+
+        function getCurrentIconMeta() {
+          const previewSrc = PS.resolveProductIcon({ iconFile: selectedIconFile, imageUrl: selectedImageUrl });
+          const catalog = PS.getAllCatalogIcons();
+          if (selectedImageUrl) {
+            const raw = String(selectedImageUrl).trim();
+            if (raw.startsWith("custom-icon:")) {
+              const cid = raw.slice("custom-icon:".length);
+              const found = catalog.customIcons.find((c) => c.id === cid);
+              return {
+                src: previewSrc,
+                label: found ? `Biblioteca (Enviado): ${found.label}` : "Ícone removido da biblioteca (Padrão)",
+              };
+            }
+            if (raw.startsWith("data:")) {
+              return { src: previewSrc, label: `Imagem enviada (${Math.max(1, Math.round(raw.length / 1024))} KB)` };
+            }
+            return { src: previewSrc, label: `Link / Caminho: ${raw}` };
+          }
+          if (selectedIconFile) {
+            const found = catalog.builtinIcons.find((b) => b.file === selectedIconFile);
+            if (found && found.isDeleted) {
+              return { src: "./assets/favicon.png", label: `Ícone "${found.label}" foi excluído (usando padrão)` };
+            }
+            return {
+              src: previewSrc,
+              label: found ? `Catálogo: ${found.label}${found.isOverridden ? " (Alterado)" : ""}` : `Arquivo: ${selectedIconFile}`,
+            };
+          }
+          return { src: "./assets/favicon.png", label: "Sem imagem definida (usará Favicon padrão)" };
+        }
+
+        const initialMeta = getCurrentIconMeta();
+        const initialUrlVal =
+          selectedImageUrl && (String(selectedImageUrl).startsWith("https://") || String(selectedImageUrl).startsWith("./"))
+            ? String(selectedImageUrl)
+            : "";
 
         openModal(`
           <h3 class="text-lg font-black text-white">${existing ? "✏️ Editar Produto / Serviço" : "➕ Novo Produto ou Serviço"}</h3>
@@ -1037,17 +1147,69 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block font-bold text-muted-foreground">Status de Estoque</label>
-                <input id="ep-stockstatus" type="text" maxlength="80" value="${PS.escapeHtml(p.stockStatus)}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+            <div>
+              <label class="block font-bold text-muted-foreground">Status de Estoque</label>
+              <input id="ep-stockstatus" type="text" maxlength="80" value="${PS.escapeHtml(p.stockStatus)}" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white" />
+            </div>
+
+            <!-- Bloco: Imagem / Ícone do Produto -->
+            <div id="ep-icon-section" class="rounded-2xl border border-primary/30 bg-background/70 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-black uppercase tracking-wider text-primary">🖼️ Imagem / Ícone do Produto</span>
+                <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-bold text-white">
+                  <input id="ep-large-icon" type="checkbox" ${p.largeIcon ? "checked" : ""} class="h-3.5 w-3.5 accent-orange-500" />
+                  <span>Exibir ícone grande (Destaque)</span>
+                </label>
               </div>
-              <div>
-                <label class="block font-bold text-muted-foreground">Ícone Oficial</label>
-                <select id="ep-icon" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
-                  <option value="" ${!p.iconFile ? "selected" : ""}>Padrão do Jogo (Favicon)</option>
-                  ${PS.AVAILABLE_ICONS.map((ic) => `<option value="${ic.file}" ${p.iconFile === ic.file ? "selected" : ""}>${ic.label}</option>`).join("")}
-                </select>
+
+              <div class="flex flex-wrap items-center gap-4">
+                <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-[#0b0b10] p-2 shadow-inner">
+                  <img id="ep-icon-preview" src="${PS.escapeHtml(initialMeta.src)}" onerror="this.onerror=null;this.src='./assets/favicon.png'" alt="Pré-visualização do ícone" class="h-full w-full rounded object-contain" />
+                </div>
+                <div class="min-w-0 flex-1 space-y-2">
+                  <p id="ep-icon-info" class="text-[11px] font-semibold text-zinc-300 break-words">${PS.escapeHtml(initialMeta.label)}</p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="ep-icon-pick-toggle" class="rounded-lg border border-primary/40 bg-primary/15 px-3 py-1.5 text-[11px] font-bold text-primary hover:bg-primary/25">
+                      Escolher da Biblioteca / Catálogo
+                    </button>
+                    <button type="button" id="ep-open-lib-btn" class="rounded-lg border border-border bg-card px-3 py-1.5 text-[11px] font-bold text-white hover:border-primary">
+                      Gerenciar Biblioteca
+                    </button>
+                    <button type="button" id="ep-icon-remove" class="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[11px] font-bold text-red-400 hover:bg-red-500 hover:text-white">
+                      🗑️ Remover Imagem
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-dashed border-border bg-card/60 p-3 space-y-2.5">
+                <label class="block font-bold text-white">Carregar nova imagem do computador / celular (PNG, WEBP, JPG)</label>
+                <input id="ep-icon-file" type="file" accept="image/png,image/webp,image/jpeg,image/gif" class="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-orange-600" />
+                <label class="flex cursor-pointer items-center gap-2 text-[11px] text-zinc-300">
+                  <input id="ep-icon-save-lib" type="checkbox" checked class="h-3.5 w-3.5 accent-orange-500" />
+                  <span>Salvar também na Biblioteca de Ícones (para reutilizar, alterar ou excluir depois)</span>
+                </label>
+
+                <div>
+                  <label class="block font-bold text-muted-foreground">Ou cole o link HTTPS / caminho da imagem</label>
+                  <input
+                    id="ep-icon-url"
+                    type="text"
+                    maxlength="500"
+                    value="${PS.escapeHtml(initialUrlVal)}"
+                    placeholder="https://... ou ./assets/icons/..."
+                    class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+
+              <!-- Seletor Visual de Ícones (Biblioteca + Catálogo) -->
+              <div id="ep-icon-picker-panel" class="hidden rounded-xl border border-border bg-card/85 p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <input id="ep-icon-picker-search" type="text" placeholder="Buscar ícone por nome ou arquivo..." class="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-white focus:border-primary focus:outline-none" />
+                  <span id="ep-icon-picker-count" class="text-[10px] font-bold text-muted-foreground"></span>
+                </div>
+                <div id="ep-icon-picker-grid" class="grid max-h-60 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4"></div>
               </div>
             </div>
 
@@ -1079,6 +1241,175 @@
           </form>
         `);
 
+        const previewImg = document.getElementById("ep-icon-preview");
+        const infoEl = document.getElementById("ep-icon-info");
+        const iconFileInput = document.getElementById("ep-icon-file");
+        const iconUrlInput = document.getElementById("ep-icon-url");
+        const pickerPanel = document.getElementById("ep-icon-picker-panel");
+        const pickerSearch = document.getElementById("ep-icon-picker-search");
+        const pickerGrid = document.getElementById("ep-icon-picker-grid");
+        const pickerCount = document.getElementById("ep-icon-picker-count");
+
+        function refreshProductIconPreview() {
+          const meta = getCurrentIconMeta();
+          previewImg.src = meta.src;
+          infoEl.textContent = meta.label;
+        }
+
+        function renderIconPickerGrid() {
+          const term = (pickerSearch.value || "").trim().toLowerCase();
+          const catalog = PS.getAllCatalogIcons();
+          const items = [
+            ...catalog.customIcons.map((ic) => ({ ...ic, badge: "Enviado" })),
+            ...catalog.builtinIcons.filter((ic) => !ic.isDeleted).map((ic) => ({ ...ic, badge: ic.isOverridden ? "Editado" : "Catálogo" })),
+          ].filter((it) => {
+            if (!term) return true;
+            return (it.label || "").toLowerCase().includes(term) || (it.file || "").toLowerCase().includes(term);
+          });
+
+          pickerCount.textContent = `${items.length} ícones`;
+          if (items.length === 0) {
+            pickerGrid.innerHTML = `<p class="col-span-full py-6 text-center text-[11px] text-muted-foreground">Nenhum ícone encontrado.</p>`;
+            return;
+          }
+
+          pickerGrid.innerHTML = items
+            .map((ic) => {
+              const isSelected =
+                (ic.kind === "custom" && selectedImageUrl === ic.ref) ||
+                (ic.kind === "builtin" && !selectedImageUrl && selectedIconFile === ic.file);
+              return `
+                <button
+                  type="button"
+                  data-pick-kind="${ic.kind}"
+                  data-pick-id="${PS.escapeHtml(ic.id)}"
+                  class="flex flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition-colors ${
+                    isSelected ? "border-primary bg-primary/15" : "border-border bg-background/70 hover:border-primary/60"
+                  }"
+                >
+                  <img src="${PS.escapeHtml(ic.src)}" onerror="this.onerror=null;this.src='./assets/favicon.png'" class="h-10 w-10 rounded object-contain" />
+                  <span class="line-clamp-2 w-full text-[10px] font-bold leading-tight text-white">${PS.escapeHtml(ic.label)}</span>
+                  <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-zinc-300">${ic.badge}</span>
+                </button>
+              `;
+            })
+            .join("");
+
+          pickerGrid.querySelectorAll("[data-pick-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const kind = btn.getAttribute("data-pick-kind");
+              const id = btn.getAttribute("data-pick-id");
+              if (kind === "custom") {
+                selectedImageUrl = `custom-icon:${id}`;
+                selectedIconFile = null;
+              } else {
+                selectedIconFile = id;
+                selectedImageUrl = null;
+              }
+              iconFileInput.value = "";
+              iconUrlInput.value = "";
+              refreshProductIconPreview();
+              renderIconPickerGrid();
+            });
+          });
+        }
+
+        document.getElementById("ep-icon-pick-toggle").addEventListener("click", () => {
+          pickerPanel.classList.toggle("hidden");
+          if (!pickerPanel.classList.contains("hidden")) {
+            renderIconPickerGrid();
+          }
+        });
+
+        pickerSearch.addEventListener("input", renderIconPickerGrid);
+
+        iconFileInput.addEventListener("change", async (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          try {
+            const { dataUrl } = await compressIconFile(file);
+            const saveToLib = document.getElementById("ep-icon-save-lib").checked;
+            if (saveToLib) {
+              const typedName = document.getElementById("ep-name").value.trim();
+              const baseName = file.name.replace(/\.[^.]+$/, "");
+              const created = PS.addCustomIcon({ label: typedName || baseName, src: dataUrl });
+              selectedImageUrl = `custom-icon:${created.id}`;
+              selectedIconFile = null;
+              showToast("Ícone salvo na Biblioteca e aplicado ao produto!");
+            } else {
+              selectedImageUrl = dataUrl;
+              selectedIconFile = null;
+              showToast("Imagem carregada neste produto!");
+            }
+            iconUrlInput.value = "";
+            refreshProductIconPreview();
+            if (!pickerPanel.classList.contains("hidden")) renderIconPickerGrid();
+          } catch (err) {
+            alert(err.message || "Erro ao carregar imagem.");
+            ev.target.value = "";
+          }
+        });
+
+        iconUrlInput.addEventListener("input", () => {
+          const v = iconUrlInput.value.trim();
+          if (v.startsWith("https://") || v.startsWith("./")) {
+            selectedImageUrl = v;
+            selectedIconFile = null;
+            refreshProductIconPreview();
+          } else if (!v && selectedImageUrl && !String(selectedImageUrl).startsWith("data:") && !String(selectedImageUrl).startsWith("custom-icon:")) {
+            selectedImageUrl = null;
+            refreshProductIconPreview();
+          }
+        });
+
+        document.getElementById("ep-icon-remove").addEventListener("click", () => {
+          selectedIconFile = null;
+          selectedImageUrl = null;
+          iconFileInput.value = "";
+          iconUrlInput.value = "";
+          refreshProductIconPreview();
+          if (!pickerPanel.classList.contains("hidden")) renderIconPickerGrid();
+        });
+
+        document.getElementById("ep-open-lib-btn").addEventListener("click", () => {
+          const draftPresets = document
+            .getElementById("ep-presets")
+            .value.split(",")
+            .map((x) => parseInt(x.trim(), 10))
+            .filter((n) => !isNaN(n) && n > 0);
+          const draftHighlights = document
+            .getElementById("ep-highlights")
+            .value.split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const draft = {
+            gameId: document.getElementById("ep-game").value,
+            categoryId: document.getElementById("ep-cat").value,
+            name: document.getElementById("ep-name").value,
+            unitLabel: document.getElementById("ep-unit").value,
+            subtitle: document.getElementById("ep-sub").value,
+            pricePerUnit: document.getElementById("ep-price").value,
+            stockQty: document.getElementById("ep-stockqty").value,
+            minQty: document.getElementById("ep-minqty").value,
+            badge: document.getElementById("ep-badge").value,
+            stockStatus: document.getElementById("ep-stockstatus").value,
+            rarityColor: document.getElementById("ep-color").value,
+            quickPresets: draftPresets.length > 0 ? draftPresets : [1, 5, 10],
+            highlights: draftHighlights,
+            largeIcon: document.getElementById("ep-large-icon").checked,
+            iconFile: selectedIconFile,
+            imageUrl: selectedImageUrl,
+          };
+          openIconLibraryModal(() => openProductModal(productId, { focusIcon: true, draft }));
+        });
+
+        if (options && options.focusIcon) {
+          setTimeout(() => {
+            const sec = document.getElementById("ep-icon-section");
+            if (sec) sec.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 50);
+        }
+
         document.getElementById("full-product-form").addEventListener("submit", (e) => {
           e.preventDefault();
           const presets = document
@@ -1092,28 +1423,291 @@
             .map((s) => s.trim())
             .filter(Boolean);
 
-          PS.saveProduct({
-            ...p,
-            id: existing ? existing.id : "",
-            gameId: document.getElementById("ep-game").value,
-            categoryId: document.getElementById("ep-cat").value,
-            name: document.getElementById("ep-name").value,
-            unitLabel: document.getElementById("ep-unit").value,
-            subtitle: document.getElementById("ep-sub").value,
-            pricePerUnit: document.getElementById("ep-price").value,
-            stockQty: document.getElementById("ep-stockqty").value,
-            minQty: document.getElementById("ep-minqty").value,
-            badge: document.getElementById("ep-badge").value || null,
-            stockStatus: document.getElementById("ep-stockstatus").value,
-            iconFile: document.getElementById("ep-icon").value,
-            rarityColor: document.getElementById("ep-color").value,
-            quickPresets: presets.length > 0 ? presets : [1, 5, 10],
-            highlights,
-          });
-          closeModal();
-          showToast("Produto salvo com sucesso!");
-          renderActiveTab();
+          try {
+            PS.saveProduct({
+              ...p,
+              id: existing ? existing.id : "",
+              gameId: document.getElementById("ep-game").value,
+              categoryId: document.getElementById("ep-cat").value,
+              name: document.getElementById("ep-name").value,
+              unitLabel: document.getElementById("ep-unit").value,
+              subtitle: document.getElementById("ep-sub").value,
+              pricePerUnit: document.getElementById("ep-price").value,
+              stockQty: document.getElementById("ep-stockqty").value,
+              minQty: document.getElementById("ep-minqty").value,
+              badge: document.getElementById("ep-badge").value || null,
+              stockStatus: document.getElementById("ep-stockstatus").value,
+              iconFile: selectedIconFile,
+              imageUrl: selectedImageUrl,
+              largeIcon: document.getElementById("ep-large-icon").checked,
+              rarityColor: document.getElementById("ep-color").value,
+              quickPresets: presets.length > 0 ? presets : [1, 5, 10],
+              highlights,
+            });
+            closeModal();
+            showToast("Produto salvo com sucesso!");
+            renderActiveTab();
+          } catch (err) {
+            alert(err.message || "Erro ao salvar produto.");
+          }
         });
+      }
+
+      function openIconLibraryModal(onCloseCallback) {
+        let libFilter = "all"; // all | custom | builtin | deleted
+        let libSearch = "";
+        let pendingReplace = null;
+
+        openModal(`
+          <div class="space-y-4 text-xs">
+            <div class="pr-8">
+              <h3 class="text-lg font-black text-white">🖼️ Biblioteca de Ícones</h3>
+              <p class="mt-0.5 text-xs text-muted-foreground">
+                Carregue novos ícones, substitua a imagem de qualquer ícone da loja ou exclua / restaure ícones.
+              </p>
+            </div>
+
+            <!-- Upload de novo ícone -->
+            <div class="rounded-2xl border border-primary/30 bg-background/70 p-3.5 space-y-2.5">
+              <span class="block font-black uppercase tracking-wider text-primary">➕ Carregar Novo Ícone</span>
+              <div class="grid gap-2 sm:grid-cols-[1fr_auto]">
+                <input id="lib-new-name" type="text" maxlength="60" placeholder="Nome do ícone (ex: Chaos Orb Custom)" class="rounded-xl border border-border bg-background px-3 py-2 text-white focus:border-primary focus:outline-none" />
+                <button type="button" id="lib-upload-btn" class="glow-btn rounded-xl bg-primary px-4 py-2 font-black text-primary-foreground">
+                  Enviar Ícone
+                </button>
+              </div>
+              <input id="lib-new-file" type="file" accept="image/png,image/webp,image/jpeg,image/gif" class="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-card file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-primary/20" />
+            </div>
+
+            <!-- Filtros -->
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="lib-search" type="text" maxlength="60" placeholder="Buscar ícone..." class="min-w-[180px] flex-1 rounded-xl border border-border bg-background px-3 py-2 text-white focus:border-primary focus:outline-none" />
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-lib-filter="all" class="lib-filter-btn rounded-lg border px-2.5 py-1.5 font-bold">Todos</button>
+                <button type="button" data-lib-filter="custom" class="lib-filter-btn rounded-lg border px-2.5 py-1.5 font-bold">Meus Enviados</button>
+                <button type="button" data-lib-filter="builtin" class="lib-filter-btn rounded-lg border px-2.5 py-1.5 font-bold">Catálogo</button>
+                <button type="button" data-lib-filter="deleted" class="lib-filter-btn rounded-lg border px-2.5 py-1.5 font-bold">Removidos</button>
+              </div>
+            </div>
+
+            <input id="lib-replace-file" type="file" accept="image/png,image/webp,image/jpeg,image/gif" class="hidden" />
+            <div id="lib-grid" class="grid max-h-[48vh] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3"></div>
+
+            <div class="flex justify-end border-t border-border pt-3">
+              <button type="button" id="lib-done-btn" class="rounded-xl border border-border bg-card px-4 py-2 font-bold text-white hover:border-primary">
+                ${onCloseCallback ? "Concluir / Voltar" : "Fechar"}
+              </button>
+            </div>
+          </div>
+        `);
+
+        const gridEl = document.getElementById("lib-grid");
+        const searchEl = document.getElementById("lib-search");
+        const replaceInput = document.getElementById("lib-replace-file");
+
+        function updateFilterButtons() {
+          document.querySelectorAll(".lib-filter-btn").forEach((btn) => {
+            const active = btn.getAttribute("data-lib-filter") === libFilter;
+            btn.className = `lib-filter-btn rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+              active
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-background text-muted-foreground hover:text-white"
+            }`;
+          });
+        }
+
+        function renderLibraryGrid() {
+          updateFilterButtons();
+          const catalog = PS.getAllCatalogIcons();
+          const allItems = [...catalog.customIcons, ...catalog.builtinIcons];
+          const term = libSearch.trim().toLowerCase();
+
+          const filtered = allItems.filter((it) => {
+            if (libFilter === "custom" && it.kind !== "custom") return false;
+            if (libFilter === "builtin" && (it.kind !== "builtin" || it.isDeleted)) return false;
+            if (libFilter === "deleted" && !it.isDeleted) return false;
+            if (term) {
+              const hay = `${it.label || ""} ${it.file || ""}`.toLowerCase();
+              if (!hay.includes(term)) return false;
+            }
+            return true;
+          });
+
+          if (filtered.length === 0) {
+            gridEl.innerHTML = `<p class="col-span-full py-10 text-center text-xs text-muted-foreground">Nenhum ícone encontrado neste filtro.</p>`;
+            return;
+          }
+
+          gridEl.innerHTML = filtered
+            .map((ic) => {
+              const badgeCls = ic.isDeleted
+                ? "bg-red-500/20 text-red-300"
+                : ic.isOverridden
+                  ? "bg-amber-500/20 text-amber-300"
+                  : ic.kind === "custom"
+                    ? "bg-cyan-500/20 text-cyan-300"
+                    : "bg-emerald-500/20 text-emerald-300";
+              const badgeTxt = ic.isDeleted
+                ? "Removido"
+                : ic.isOverridden
+                  ? "Alterado"
+                  : ic.kind === "custom"
+                    ? "Enviado"
+                    : "Catálogo";
+              return `
+                <div class="flex flex-col justify-between rounded-xl border border-border bg-background/80 p-3">
+                  <div class="flex flex-col items-center text-center">
+                    <div class="flex h-14 w-14 items-center justify-center rounded-lg border border-border bg-[#0b0b10] p-1.5">
+                      <img src="${PS.escapeHtml(ic.src)}" onerror="this.onerror=null;this.src='./assets/favicon.png'" class="h-full w-full object-contain ${ic.isDeleted ? "opacity-30 grayscale" : ""}" />
+                    </div>
+                    <p class="mt-2 line-clamp-2 w-full text-[11px] font-bold text-white" title="${PS.escapeHtml(ic.label)}">${PS.escapeHtml(ic.label)}</p>
+                    <span class="mt-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${badgeCls}">${badgeTxt}</span>
+                  </div>
+                  <div class="mt-2.5 flex flex-wrap items-center justify-center gap-1 border-t border-border/60 pt-2 text-[10px]">
+                    ${
+                      !ic.isDeleted
+                        ? `<button type="button" data-lib-replace="${PS.escapeHtml(ic.id)}" data-lib-kind="${ic.kind}" class="rounded-md border border-primary/40 bg-primary/10 px-2 py-1 font-bold text-primary hover:bg-primary hover:text-black">✏️ Alterar</button>`
+                        : ""
+                    }
+                    ${
+                      ic.kind === "custom"
+                        ? `<button type="button" data-lib-rename="${PS.escapeHtml(ic.id)}" data-lib-label="${PS.escapeHtml(ic.label)}" class="rounded-md border border-border bg-card px-2 py-1 font-bold text-white hover:border-primary">🏷️ Nome</button>`
+                        : ""
+                    }
+                    ${
+                      !ic.isDeleted
+                        ? `<button type="button" data-lib-delete="${PS.escapeHtml(ic.id)}" data-lib-kind="${ic.kind}" data-lib-label="${PS.escapeHtml(ic.label)}" class="rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1 font-bold text-red-400 hover:bg-red-500 hover:text-white">🗑️ Excluir</button>`
+                        : ""
+                    }
+                    ${
+                      ic.kind === "builtin" && (ic.isOverridden || ic.isDeleted)
+                        ? `<button type="button" data-lib-restore="${PS.escapeHtml(ic.file)}" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 font-bold text-emerald-300 hover:bg-emerald-500 hover:text-black">↺ Restaurar</button>`
+                        : ""
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+
+          gridEl.querySelectorAll("[data-lib-replace]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              pendingReplace = {
+                id: btn.getAttribute("data-lib-replace"),
+                kind: btn.getAttribute("data-lib-kind"),
+              };
+              replaceInput.value = "";
+              replaceInput.click();
+            });
+          });
+
+          gridEl.querySelectorAll("[data-lib-rename]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-lib-rename");
+              const cur = btn.getAttribute("data-lib-label") || "";
+              const nextName = prompt("Novo nome para o ícone:", cur);
+              if (!nextName || !nextName.trim()) return;
+              try {
+                PS.updateCustomIcon(id, { label: nextName.trim() });
+                showToast("Nome do ícone atualizado!");
+                renderLibraryGrid();
+                renderActiveTab();
+              } catch (err) {
+                alert(err.message || "Erro ao renomear ícone.");
+              }
+            });
+          });
+
+          gridEl.querySelectorAll("[data-lib-delete]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-lib-delete");
+              const kind = btn.getAttribute("data-lib-kind");
+              const label = btn.getAttribute("data-lib-label") || id;
+              const msg =
+                kind === "custom"
+                  ? `Excluir definitivamente o ícone "${label}" da biblioteca? Produtos que o usavam voltarão ao padrão.`
+                  : `Remover o ícone "${label}" do catálogo? Você poderá restaurá-lo depois na aba Removidos.`;
+              if (!confirm(msg)) return;
+              if (kind === "custom") PS.deleteCustomIcon(id);
+              else PS.deleteBuiltinIcon(id);
+              showToast(`Ícone "${label}" removido!`);
+              renderLibraryGrid();
+              renderActiveTab();
+            });
+          });
+
+          gridEl.querySelectorAll("[data-lib-restore]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const file = btn.getAttribute("data-lib-restore");
+              PS.restoreBuiltinIcon(file);
+              showToast("Ícone original restaurado!");
+              renderLibraryGrid();
+              renderActiveTab();
+            });
+          });
+        }
+
+        replaceInput.addEventListener("change", async (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file || !pendingReplace) return;
+          try {
+            const { dataUrl } = await compressIconFile(file);
+            if (pendingReplace.kind === "custom") {
+              PS.updateCustomIcon(pendingReplace.id, { src: dataUrl });
+            } else {
+              PS.overrideBuiltinIcon(pendingReplace.id, { src: dataUrl });
+            }
+            showToast("Imagem do ícone substituída!");
+            renderLibraryGrid();
+            renderActiveTab();
+          } catch (err) {
+            alert(err.message || "Erro ao substituir imagem.");
+          } finally {
+            pendingReplace = null;
+            replaceInput.value = "";
+          }
+        });
+
+        document.getElementById("lib-upload-btn").addEventListener("click", async () => {
+          const nameInput = document.getElementById("lib-new-name");
+          const fileInput = document.getElementById("lib-new-file");
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) {
+            alert("Selecione uma imagem para enviar.");
+            return;
+          }
+          try {
+            const { dataUrl } = await compressIconFile(file);
+            const fallbackName = file.name.replace(/\.[^.]+$/, "");
+            PS.addCustomIcon({ label: nameInput.value.trim() || fallbackName, src: dataUrl });
+            nameInput.value = "";
+            fileInput.value = "";
+            libFilter = "all";
+            showToast("Ícone adicionado à Biblioteca!");
+            renderLibraryGrid();
+          } catch (err) {
+            alert(err.message || "Erro ao enviar ícone.");
+          }
+        });
+
+        document.querySelectorAll(".lib-filter-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            libFilter = btn.getAttribute("data-lib-filter") || "all";
+            renderLibraryGrid();
+          });
+        });
+
+        searchEl.addEventListener("input", () => {
+          libSearch = searchEl.value || "";
+          renderLibraryGrid();
+        });
+
+        document.getElementById("lib-done-btn").addEventListener("click", () => {
+          if (typeof onCloseCallback === "function") onCloseCallback();
+          else closeModal();
+        });
+
+        renderLibraryGrid();
       }
 
       // ======================================================================

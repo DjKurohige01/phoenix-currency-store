@@ -28,6 +28,8 @@
     STAFF_USERS: "phoenix_admin_staff_users_v1",
     PROMO_POPUP: "phoenix_admin_promo_popup_v1",
     COUPONS: "phoenix_admin_coupons_v1",
+    CUSTOM_ICONS: "phoenix_admin_custom_icons_v1",
+    PRODUCTS_OVERRIDES_META: "phoenix_products_overrides_meta_v1",
     CATALOG_MIGRATION_CNL: "phoenix_catalog_migration_cnl_v1",
     GAMES_ACTIVATE_CNL: "phoenix_games_activate_cnl_v1",
   };
@@ -208,6 +210,13 @@
     if (/^https:\/\/[^\s"'<>]+$/i.test(str)) return str.slice(0, 500);
     if (/^\.\/[^\s"'<>]+$/i.test(str)) return str.slice(0, 300);
     return "";
+  }
+
+  function sanitizeProductImageRef(val) {
+    if (!val) return "";
+    const str = String(val).trim();
+    if (/^custom-icon:[a-z0-9_-]{3,40}$/i.test(str)) return str;
+    return sanitizeImageSrc(str);
   }
 
   function sanitizeLinkUrl(val) {
@@ -631,6 +640,7 @@
           "SETTINGS_UPDATED",
           "POPUP_UPDATED",
           "COUPONS_UPDATED",
+          "CUSTOM_ICONS_UPDATED",
           "CATALOG_RESET",
           "STORAGE_SYNC",
         ].includes(ev.type)
@@ -669,7 +679,7 @@
                   stockQty: row.stock_qty ?? 999,
                   stockStatus: row.stock_status || "Em Estoque",
                   iconFile: row.icon_file || null,
-                  imageUrl: row.image_url || null,
+                  imageUrl: row.image_url ? sanitizeProductImageRef(row.image_url) || null : null,
                   rarityColor: row.rarity_color || "orange",
                   highlights: Array.isArray(row.highlights) ? row.highlights : [],
                   quickPresets: Array.isArray(row.quick_presets) ? row.quick_presets : [1, 5, 10],
@@ -766,6 +776,45 @@
                   localStorage.setItem("phoenix_games_overrides_meta_v1", JSON.stringify({ updatedAt: row.updated_at }));
                   applyMergedToStore(storeRef);
                   notifySync("GAMES_UPDATED", row.value);
+                  changed = true;
+                }
+              } else if (row.key === "custom_icons" && row.value && typeof row.value === "object") {
+                const localState = getIconLibraryState();
+                if (!localState.updatedAt || (row.updated_at && new Date(row.updated_at) > new Date(localState.updatedAt))) {
+                  const normalizedRemote = {
+                    customIcons: Array.isArray(row.value.customIcons) ? row.value.customIcons : [],
+                    overrides: row.value.overrides && typeof row.value.overrides === "object" ? row.value.overrides : {},
+                    updatedAt: row.value.updatedAt || row.updated_at || new Date().toISOString(),
+                  };
+                  try {
+                    localStorage.setItem(KEYS.CUSTOM_ICONS, JSON.stringify(normalizedRemote));
+                  } catch (_) {}
+                  notifySync("CUSTOM_ICONS_UPDATED", normalizedRemote);
+                  changed = true;
+                }
+              } else if (row.key === "products_overrides" && row.value && typeof row.value === "object") {
+                const localMeta = safeJson(localStorage.getItem(KEYS.PRODUCTS_OVERRIDES_META), null);
+                if (!localMeta || !localMeta.updatedAt || (row.updated_at && new Date(row.updated_at) > new Date(localMeta.updatedAt))) {
+                  const baseProductIds = new Set(((baseSnapshot && baseSnapshot.products) || []).map((p) => p.id));
+                  if (row.value.savedMap && typeof row.value.savedMap === "object") {
+                    const filteredMap = {};
+                    Object.keys(row.value.savedMap).forEach((pid) => {
+                      if (LEGACY_REMOVED_SET.has(pid) && !baseProductIds.has(pid)) return;
+                      filteredMap[pid] = row.value.savedMap[pid];
+                    });
+                    try {
+                      localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(filteredMap));
+                    } catch (_) {}
+                  }
+                  if (Array.isArray(row.value.deleted)) {
+                    localStorage.setItem(KEYS.DELETED_PRODUCTS, JSON.stringify(row.value.deleted));
+                  }
+                  localStorage.setItem(
+                    KEYS.PRODUCTS_OVERRIDES_META,
+                    JSON.stringify({ updatedAt: row.updated_at || row.value.updatedAt || new Date().toISOString() })
+                  );
+                  applyMergedToStore(storeRef);
+                  notifySync("PRODUCTS_UPDATED", row.value);
                   changed = true;
                 }
               }
@@ -884,8 +933,271 @@
   }
 
   // ==========================================================================
+  // BIBLIOTECA DE ÍCONES (UPLOAD / ALTERAÇÃO / EXCLUSÃO / RESTAURAÇÃO)
+  // ==========================================================================
+  function getIconLibraryState() {
+    const raw = safeJson(localStorage.getItem(KEYS.CUSTOM_ICONS), null);
+    return {
+      customIcons: raw && Array.isArray(raw.customIcons) ? raw.customIcons : [],
+      overrides: raw && raw.overrides && typeof raw.overrides === "object" ? raw.overrides : {},
+      updatedAt: (raw && raw.updatedAt) || null,
+    };
+  }
+
+  function saveIconLibraryState(nextState) {
+    const now = new Date().toISOString();
+    const normalized = {
+      customIcons: Array.isArray(nextState?.customIcons) ? nextState.customIcons : [],
+      overrides: nextState && typeof nextState.overrides === "object" && nextState.overrides !== null ? nextState.overrides : {},
+      updatedAt: now,
+    };
+
+    try {
+      localStorage.setItem(KEYS.CUSTOM_ICONS, JSON.stringify(normalized));
+    } catch (_) {
+      throw new Error("Espaço do navegador cheio para salvar mais ícones. Exclua ícones antigos ou use imagens menores.");
+    }
+
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("store_config")
+        .upsert({
+          key: "custom_icons",
+          value: normalized,
+          updated_at: now,
+        })
+        .then(() => {})
+        .catch(() => {});
+    }
+
+    notifySync("CUSTOM_ICONS_UPDATED", normalized);
+    return normalized;
+  }
+
+  function getAllCatalogIcons() {
+    const state = getIconLibraryState();
+    const builtinMap = {};
+
+    AVAILABLE_ICONS.forEach((entry) => {
+      if (!entry || !entry.file) return;
+      builtinMap[entry.file] = {
+        id: entry.file,
+        file: entry.file,
+        defaultLabel: entry.label || entry.file,
+        defaultSrc: `./assets/icons/${entry.file}`,
+      };
+    });
+
+    const base = getBaseData();
+    const gamesById = {};
+    (base.games || []).forEach((g) => {
+      gamesById[g.id] = g;
+    });
+
+    (base.products || []).forEach((p) => {
+      const file = p && p.iconFile ? String(p.iconFile).trim() : "";
+      if (!file || builtinMap[file]) return;
+      const g = gamesById[p.gameId];
+      const gamePrefix = (g && (g.shortName || g.name)) || "Loja";
+      builtinMap[file] = {
+        id: file,
+        file,
+        defaultLabel: `${gamePrefix} — ${p.name || file}`,
+        defaultSrc: `./assets/icons/${file}`,
+      };
+    });
+
+    const builtinIcons = Object.values(builtinMap).map((entry) => {
+      const ov = state.overrides[entry.file] || null;
+      const isDeleted = Boolean(ov && ov.deleted);
+      const isOverridden = Boolean(ov && !ov.deleted && (ov.src || ov.label));
+      const ovSrc = ov && !ov.deleted && ov.src ? sanitizeImageSrc(ov.src) : "";
+      return {
+        id: entry.file,
+        file: entry.file,
+        kind: "builtin",
+        label: (ov && ov.label) || entry.defaultLabel,
+        defaultLabel: entry.defaultLabel,
+        src: ovSrc || entry.defaultSrc,
+        defaultSrc: entry.defaultSrc,
+        isOverridden,
+        isDeleted,
+        updatedAt: (ov && ov.updatedAt) || null,
+      };
+    });
+
+    const customIcons = (state.customIcons || []).map((ic) => ({
+      id: ic.id,
+      kind: "custom",
+      ref: `custom-icon:${ic.id}`,
+      label: ic.label || "Ícone Personalizado",
+      src: sanitizeImageSrc(ic.src) || "./assets/favicon.png",
+      createdAt: ic.createdAt || null,
+      updatedAt: ic.updatedAt || null,
+    }));
+
+    return { customIcons, builtinIcons };
+  }
+
+  function resolveProductIcon(product) {
+    const fallback = "./assets/favicon.png";
+    if (!product) return fallback;
+
+    const iconState = getIconLibraryState();
+
+    if (product.imageUrl) {
+      const img = String(product.imageUrl).trim();
+      if (img.startsWith("custom-icon:")) {
+        const id = img.slice("custom-icon:".length);
+        const found = (iconState.customIcons || []).find((c) => c.id === id);
+        if (found) {
+          const clean = sanitizeImageSrc(found.src);
+          if (clean) return clean;
+        }
+        return fallback;
+      }
+      const cleanUrl = sanitizeImageSrc(img);
+      if (cleanUrl) return cleanUrl;
+    }
+
+    if (product.iconFile) {
+      const ov = iconState.overrides[product.iconFile];
+      if (ov && ov.deleted) return fallback;
+      if (ov && ov.src) {
+        const cleanOv = sanitizeImageSrc(ov.src);
+        if (cleanOv) return cleanOv;
+      }
+      return `./assets/icons/${product.iconFile}`;
+    }
+
+    return fallback;
+  }
+
+  function addCustomIcon({ label, src }) {
+    const cleanSrc = sanitizeImageSrc(src);
+    if (!cleanSrc) throw new Error("Imagem inválida para o ícone.");
+    const now = new Date().toISOString();
+    const id = `ic_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const newIcon = {
+      id,
+      label: sanitizeText(label, 60) || "Ícone Personalizado",
+      src: cleanSrc,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const state = getIconLibraryState();
+    state.customIcons = [newIcon, ...state.customIcons];
+    saveIconLibraryState(state);
+    return newIcon;
+  }
+
+  function updateCustomIcon(id, { label, src } = {}) {
+    const state = getIconLibraryState();
+    const idx = (state.customIcons || []).findIndex((c) => c.id === id);
+    if (idx === -1) throw new Error("Ícone personalizado não encontrado.");
+    const current = { ...state.customIcons[idx] };
+    if (label !== undefined) {
+      const cleanLabel = sanitizeText(label, 60);
+      if (cleanLabel) current.label = cleanLabel;
+    }
+    if (src !== undefined) {
+      const cleanSrc = sanitizeImageSrc(src);
+      if (!cleanSrc) throw new Error("Imagem inválida para substituição.");
+      current.src = cleanSrc;
+    }
+    current.updatedAt = new Date().toISOString();
+    state.customIcons[idx] = current;
+    saveIconLibraryState(state);
+    return current;
+  }
+
+  function deleteCustomIcon(id) {
+    const state = getIconLibraryState();
+    state.customIcons = (state.customIcons || []).filter((c) => c.id !== id);
+    saveIconLibraryState(state);
+
+    const savedMap = safeJson(localStorage.getItem(KEYS.PRODUCTS), {});
+    const targetRef = `custom-icon:${id}`;
+    let changed = false;
+    Object.keys(savedMap).forEach((pid) => {
+      if (savedMap[pid] && savedMap[pid].imageUrl === targetRef) {
+        savedMap[pid].imageUrl = null;
+        changed = true;
+      }
+    });
+    if (changed) {
+      localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(savedMap));
+      const deleted = safeJson(localStorage.getItem(KEYS.DELETED_PRODUCTS), []);
+      syncProductsOverridesToSupabase(savedMap, deleted);
+      notifySync("PRODUCTS_UPDATED", { clearedCustomIcon: id });
+    }
+  }
+
+  function overrideBuiltinIcon(file, { src, label } = {}) {
+    const cleanFile = sanitizeText(file, 80);
+    if (!cleanFile) throw new Error("Arquivo de ícone inválido.");
+    const now = new Date().toISOString();
+    const state = getIconLibraryState();
+    const prev = state.overrides[cleanFile] || {};
+    let cleanSrc = prev.src || "";
+    if (src !== undefined) {
+      cleanSrc = sanitizeImageSrc(src);
+      if (!cleanSrc) throw new Error("Imagem inválida para substituição.");
+    }
+    state.overrides[cleanFile] = {
+      ...prev,
+      ...(cleanSrc ? { src: cleanSrc } : {}),
+      ...(label !== undefined ? { label: sanitizeText(label, 60) || prev.label } : {}),
+      deleted: false,
+      updatedAt: now,
+    };
+    saveIconLibraryState(state);
+    return state.overrides[cleanFile];
+  }
+
+  function deleteBuiltinIcon(file) {
+    const cleanFile = sanitizeText(file, 80);
+    if (!cleanFile) return;
+    const state = getIconLibraryState();
+    state.overrides[cleanFile] = {
+      ...(state.overrides[cleanFile] || {}),
+      deleted: true,
+      updatedAt: new Date().toISOString(),
+    };
+    saveIconLibraryState(state);
+  }
+
+  function restoreBuiltinIcon(file) {
+    const cleanFile = sanitizeText(file, 80);
+    if (!cleanFile) return;
+    const state = getIconLibraryState();
+    if (state.overrides[cleanFile]) {
+      delete state.overrides[cleanFile];
+      saveIconLibraryState(state);
+    }
+  }
+
+  // ==========================================================================
   // CRUD DE PRODUTOS, SERVIÇOS & ESTOQUE (USADO NO admin.html)
   // ==========================================================================
+  function syncProductsOverridesToSupabase(savedMap, deletedList) {
+    const now = new Date().toISOString();
+    try {
+      localStorage.setItem(KEYS.PRODUCTS_OVERRIDES_META, JSON.stringify({ updatedAt: now }));
+    } catch (_) {}
+    const sb = getSupabase();
+    if (sb) {
+      sb.from("store_config")
+        .upsert({
+          key: "products_overrides",
+          value: { savedMap, deleted: deletedList, updatedAt: now },
+          updated_at: now,
+        })
+        .then(() => {})
+        .catch(() => {});
+    }
+  }
+
   function saveProduct(prodObj) {
     const gameId = sanitizeText(prodObj.gameId || "poe2", 40);
     const cleanId =
@@ -918,7 +1230,8 @@
       stockQty: Math.max(0, parseInt(prodObj.stockQty, 10) || 0),
       stockStatus: sanitizeText(prodObj.stockStatus || "Em Estoque", 80),
       iconFile: sanitizeText(prodObj.iconFile || "", 80) || null,
-      imageUrl: prodObj.imageUrl ? sanitizeText(prodObj.imageUrl, 300) : null,
+      imageUrl: prodObj.imageUrl ? sanitizeProductImageRef(prodObj.imageUrl) || null : null,
+      largeIcon: Boolean(prodObj.largeIcon),
       rarityColor: ["amber", "orange", "purple", "red", "cyan"].includes(prodObj.rarityColor)
         ? prodObj.rarityColor
         : "orange",
@@ -931,10 +1244,16 @@
 
     const savedMap = safeJson(localStorage.getItem(KEYS.PRODUCTS), {});
     savedMap[cleanId] = cleanProd;
-    localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(savedMap));
+    try {
+      localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(savedMap));
+    } catch (_) {
+      throw new Error("A imagem do ícone é muito grande para salvar no navegador. Use uma imagem menor ou link HTTPS.");
+    }
 
     const deleted = safeJson(localStorage.getItem(KEYS.DELETED_PRODUCTS), []).filter((x) => x !== cleanId);
     localStorage.setItem(KEYS.DELETED_PRODUCTS, JSON.stringify(deleted));
+
+    syncProductsOverridesToSupabase(savedMap, deleted);
 
     const sb = getSupabase();
     if (sb) {
@@ -991,7 +1310,10 @@
 
     const deleted = new Set(safeJson(localStorage.getItem(KEYS.DELETED_PRODUCTS), []));
     deleted.add(cleanId);
-    localStorage.setItem(KEYS.DELETED_PRODUCTS, JSON.stringify(Array.from(deleted)));
+    const deletedList = Array.from(deleted);
+    localStorage.setItem(KEYS.DELETED_PRODUCTS, JSON.stringify(deletedList));
+
+    syncProductsOverridesToSupabase(savedMap, deletedList);
 
     const sb = getSupabase();
     if (sb) {
@@ -1007,6 +1329,8 @@
     localStorage.removeItem(KEYS.DELETED_GAMES);
     localStorage.removeItem(KEYS.DELETED_PRODUCTS);
     localStorage.removeItem(KEYS.SETTINGS);
+    localStorage.removeItem(KEYS.CUSTOM_ICONS);
+    localStorage.removeItem(KEYS.PRODUCTS_OVERRIDES_META);
     notifySync("CATALOG_RESET", {});
   }
 
@@ -1518,6 +1842,15 @@
     sanitizeText,
     escapeHtml,
     sanitizeImageSrc,
+    sanitizeProductImageRef,
+    resolveProductIcon,
+    getAllCatalogIcons,
+    addCustomIcon,
+    updateCustomIcon,
+    deleteCustomIcon,
+    overrideBuiltinIcon,
+    deleteBuiltinIcon,
+    restoreBuiltinIcon,
     getSettings,
     saveSettings,
     getEffectivePixDiscountPercent,

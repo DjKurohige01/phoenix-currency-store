@@ -894,8 +894,11 @@
             const isConsult = !p.pricePerUnit || p.pricePerUnit <= 0;
             const totalStd = isConsult ? 0 : p.pricePerUnit * qty;
             const totalPix = totalStd * (1 - pixPct / 100);
-            const iconSrc = p.iconFile ? `./assets/icons/${p.iconFile}` : p.imageUrl || "./assets/favicon.png";
-            const fallback = p.imageUrl || iconSrc;
+            const iconSrc =
+              window.PhoenixSync && typeof window.PhoenixSync.resolveProductIcon === "function"
+                ? window.PhoenixSync.resolveProductIcon(p)
+                : p.imageUrl || (p.iconFile ? `./assets/icons/${p.iconFile}` : "./assets/favicon.png");
+            const fallback = "./assets/favicon.png";
             const stageBg = glowMap[p.rarityColor] || glowMap.orange;
 
             return `
