@@ -426,7 +426,7 @@
     ext("d4-s16-superior-lair-keys", "diablo4", "items", "S16 Superior Lair Keys", "1x Chave de Boss", 1, 1, [1, 10, 50, 100], { iconFile: "d4-superior-lair-keys.png", largeIcon: true }),
     ext("d4-s16-greater-lair-key", "diablo4", "items", "Season 16 Greater Lair Key", "1x Chave de Boss", 1, 1, [1, 10, 50, 100], { iconFile: "d4-greater-lair-key.png", largeIcon: true }),
     ext("d4-s16-lair-key", "diablo4", "items", "S16 Lair Key", "1x Chave de Boss", 1, 1, [1, 10, 50, 100], { iconFile: "d4-lair-key.png", largeIcon: true }),
-    ext("d4-s16-crux-false-prophet", "diablo4", "items", "Season 16 Crux of the False Prophet", "1x Item", 1, 1, [1], { iconFile: "d4-crux-false-prophet.webp" }),
+    ext("d4-s16-crux-false-prophet", "diablo4", "items", "Season 16 Crux of the False Prophet", "1x Item", 1, 1, [1], { iconFile: "d4-crux-false-prophet.png", largeIcon: true }),
     ext("d4-s16-horadric-ruby", "diablo4", "items", "Season 16 Flawless Horadric Ruby", "1x Gema", 1, 1, [1, 3, 5, 10], { rarityColor: "red", iconFile: "d4-horadric-ruby.webp" }),
     ext("d4-s16-horadric-topaz", "diablo4", "items", "Season 16 Flawless Horadric Topaz", "1x Gema", 1, 1, [1, 3, 5, 10], { rarityColor: "amber", iconFile: "d4-horadric-topaz.webp" }),
     ext("d4-s16-horadric-diamond", "diablo4", "items", "Season 16 Flawless Horadric Diamond", "1x Gema", 1, 1, [1, 3, 5, 10], { rarityColor: "cyan", iconFile: "d4-horadric-diamond.webp" }),
