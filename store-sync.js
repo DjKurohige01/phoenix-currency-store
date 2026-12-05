@@ -561,6 +561,9 @@
       if (savedMap[p.id] && savedMap[p.id].leagueIds === undefined && Array.isArray(p.leagueIds)) {
         merged.leagueIds = clone(p.leagueIds);
       }
+      if (savedMap[p.id] && savedMap[p.id].largeIcon === undefined && p.largeIcon) {
+        merged.largeIcon = true;
+      }
       if (merged.stockQty === undefined || merged.stockQty === null) merged.stockQty = 999;
       if (merged.active !== false) result.push(merged);
     });
