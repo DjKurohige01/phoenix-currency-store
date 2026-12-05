@@ -53,7 +53,7 @@ Pasta raiz do projeto: `C:\Users\denne\Music\Phoenix Store\phoenix-currency-stor
   - Contém **4 categorias** (`currency`, `items`, `topup`, `services`) e **12 jogos** (11 ativos na loja e apenas `diablo2r` em `em_breve`; todos com `bannerActive: true`, cards `600×900` em `./assets/` e ícones reais em `./assets/icons/`):
     1. `poe2` — **Path of Exile 2** (`ativo`, 8 Currency + 13 Itens, ligas Forbidden Rites, Runes of Aldur, Early Access)
     2. `poe1` — **Path of Exile 1** (`ativo`, 18 Currency + 35 Itens, ligas Covens of Umbra, Standard, Allflame, PS/XBOX)
-    3. `diablo4` — **Diablo IV** (`ativo`, 1 Currency + 9 Itens S16)
+    3. `diablo4` — **Diablo IV** (`ativo`, 1 Currency + 11 Itens S16: Boss Keys, Crux e 7 Flawless Horadric Gems)
     4. `diablo2r` — **Diablo II: Resurrected** (`em_breve`, 0 produtos — não comercializado na CNL Gaming)
     5. `hero_siege` — **Hero Siege** (`ativo`, 1 Currency)
     6. `marvel_rivals` — **Marvel Rivals** (`ativo`, 6 Recargas `topup` de Lattices via UID)
