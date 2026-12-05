@@ -783,7 +783,7 @@
         });
         return sorted.map((g) => ({
           id: g.id,
-          href: `./loja.html?game=${encodeURIComponent(g.id)}&cat=currency`,
+          href: `./loja.html?game=${encodeURIComponent(g.id)}&cat=all`,
           title: g.name,
           subtitle: g.bannerSubtitle || (g.status === "ativo" ? "Currency • Itens" : "Em Breve • Encomenda"),
           image: sanitizeImg(g.bannerImage || ""),

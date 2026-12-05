@@ -669,8 +669,8 @@
 
       const state = {
         activeGameId: "poe2",
-        activeLeagueId: "poe2-league",
-        activeCategoryId: "currency",
+        activeLeagueId: "poe2-forbidden-sc",
+        activeCategoryId: "all",
         searchQuery: "",
         quantities: {},
         cart: [],
@@ -748,6 +748,7 @@
             const game = STORE.games.find((g) => g.id === gid);
             if (!game) return;
             state.activeGameId = gid;
+            state.activeCategoryId = "all";
             if (game.leagues && game.leagues.length > 0) {
               state.activeLeagueId = game.leagues[0].id;
             }
@@ -779,11 +780,19 @@
             !Array.isArray(p.leagueIds) || p.leagueIds.length === 0 || p.leagueIds.includes(state.activeLeagueId);
           return matchGame && matchLeague;
         });
-        const availableCats = new Set(gameProducts.map((p) => p.categoryId));
-        const visibleTabs = availableCats.size > 0 ? allTabs.filter((t) => availableCats.has(t.id)) : allTabs;
-        const tabs = [...visibleTabs, { id: "all", label: "Tudo" }];
+        const countByCat = {};
+        gameProducts.forEach((p) => {
+          countByCat[p.categoryId] = (countByCat[p.categoryId] || 0) + 1;
+        });
+        const visibleTabs =
+          gameProducts.length > 0
+            ? allTabs
+                .filter((t) => countByCat[t.id] > 0)
+                .map((t) => ({ id: t.id, label: `${t.label} (${countByCat[t.id]})` }))
+            : allTabs;
+        const tabs = [{ id: "all", label: gameProducts.length > 0 ? `Tudo (${gameProducts.length})` : "Tudo" }, ...visibleTabs];
         if (!tabs.some((t) => t.id === state.activeCategoryId)) {
-          state.activeCategoryId = tabs[0].id;
+          state.activeCategoryId = "all";
         }
         container.innerHTML = tabs
           .map((t) => {
@@ -1512,7 +1521,7 @@
           if (foundGame.leagues && foundGame.leagues.length > 0) state.activeLeagueId = foundGame.leagues[0].id;
         }
       }
-      if (paramCat && ["currency", "services", "items", "all"].includes(paramCat)) {
+      if (paramCat && ["currency", "services", "items", "topup", "all"].includes(paramCat)) {
         state.activeCategoryId = paramCat;
       }
 
