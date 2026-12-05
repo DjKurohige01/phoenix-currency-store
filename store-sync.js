@@ -29,7 +29,22 @@
     PROMO_POPUP: "phoenix_admin_promo_popup_v1",
     COUPONS: "phoenix_admin_coupons_v1",
     CATALOG_MIGRATION_CNL: "phoenix_catalog_migration_cnl_v1",
+    GAMES_ACTIVATE_CNL: "phoenix_games_activate_cnl_v1",
   };
+
+  const ACTIVATED_CNL_GAMES = [
+    "diablo4",
+    "hero_siege",
+    "marvel_rivals",
+    "last_epoch",
+    "torchlight_infinite",
+    "runescape",
+    "aion2",
+    "wow",
+    "albion",
+  ];
+  const ACTIVATED_CNL_GAMES_SET = new Set(ACTIVATED_CNL_GAMES);
+  const GAMES_CUTOFF_ISO = "2026-12-05T04:30:00Z";
 
   const LEGACY_REMOVED_IDS = [
     "poe2-gold-pack",
@@ -68,6 +83,31 @@
     } catch (_) {}
   }
   runLegacyCatalogMigration();
+
+  function runGamesActivateMigration() {
+    try {
+      if (localStorage.getItem(KEYS.GAMES_ACTIVATE_CNL)) return;
+      const raw = localStorage.getItem(KEYS.GAMES);
+      if (raw) {
+        const savedGames = JSON.parse(raw);
+        if (savedGames && typeof savedGames === "object") {
+          let changed = false;
+          ACTIVATED_CNL_GAMES.forEach((id) => {
+            if (savedGames[id] && savedGames[id].status !== "ativo") {
+              savedGames[id].status = "ativo";
+              savedGames[id].tag = "ATIVO";
+              changed = true;
+            }
+          });
+          if (changed) {
+            localStorage.setItem(KEYS.GAMES, JSON.stringify(savedGames));
+          }
+        }
+      }
+      localStorage.setItem(KEYS.GAMES_ACTIVATE_CNL, "1");
+    } catch (_) {}
+  }
+  runGamesActivateMigration();
 
   const ADMIN_EMAILS = ["dennerinfo@gmail.com", "rafa.ubberalles1@gmail.com"];
 
@@ -653,12 +693,14 @@
             let changed = false;
             data.forEach((row) => {
               if (!savedGames[row.id]) {
+                const isOldOverride = !row.updated_at || new Date(row.updated_at) < new Date(GAMES_CUTOFF_ISO);
+                const forceActive = isOldOverride && ACTIVATED_CNL_GAMES_SET.has(row.id);
                 savedGames[row.id] = {
                   id: row.id,
                   name: row.name,
                   shortName: row.short_name,
-                  tag: row.tag || "ATIVO",
-                  status: row.status || "ativo",
+                  tag: forceActive ? "ATIVO" : row.tag || "ATIVO",
+                  status: forceActive ? "ativo" : row.status || "ativo",
                   description: row.description || "",
                   leagues: Array.isArray(row.leagues) ? row.leagues : [],
                   iconFile: row.icon_file || null,
@@ -704,6 +746,15 @@
                 const localMeta = safeJson(localStorage.getItem("phoenix_games_overrides_meta_v1"), null);
                 if (!localMeta || !localMeta.updatedAt || new Date(row.updated_at) > new Date(localMeta.updatedAt)) {
                   if (row.value.savedMap && typeof row.value.savedMap === "object") {
+                    const isOldOverride = !row.updated_at || new Date(row.updated_at) < new Date(GAMES_CUTOFF_ISO);
+                    if (isOldOverride) {
+                      ACTIVATED_CNL_GAMES.forEach((id) => {
+                        if (row.value.savedMap[id]) {
+                          row.value.savedMap[id].status = "ativo";
+                          row.value.savedMap[id].tag = "ATIVO";
+                        }
+                      });
+                    }
                     localStorage.setItem(KEYS.GAMES, JSON.stringify(row.value.savedMap));
                   }
                   if (Array.isArray(row.value.deleted)) {

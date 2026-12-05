@@ -50,20 +50,20 @@ Pasta raiz do projeto: `C:\Users\denne\Music\Phoenix Store\phoenix-currency-stor
     6. `⚙️ Configurações & Supabase` *(Admin)* — WhatsApp, Discord, tempo médio de entrega e reset de catálogo.
 
 - **`catalog-config.js`** — **Catálogo Base (`window.PHOENIX_STORE_DATA`) alinhado à CNL Gaming**:
-  - Contém **4 categorias** (`currency`, `items`, `topup`, `services`) e **12 jogos** (todos com `bannerActive: true` e cards `600×900` em `./assets/`):
+  - Contém **4 categorias** (`currency`, `items`, `topup`, `services`) e **12 jogos** (11 ativos na loja e apenas `diablo2r` em `em_breve`; todos com `bannerActive: true`, cards `600×900` em `./assets/` e ícones reais em `./assets/icons/`):
     1. `poe2` — **Path of Exile 2** (`ativo`, 8 Currency + 13 Itens, ligas Forbidden Rites, Runes of Aldur, Early Access)
     2. `poe1` — **Path of Exile 1** (`ativo`, 18 Currency + 35 Itens, ligas Covens of Umbra, Standard, Allflame, PS/XBOX)
-    3. `diablo4` — **Diablo IV** (`em_breve`, 1 Currency + 9 Itens S16)
+    3. `diablo4` — **Diablo IV** (`ativo`, 1 Currency + 9 Itens S16)
     4. `diablo2r` — **Diablo II: Resurrected** (`em_breve`, 0 produtos — não comercializado na CNL Gaming)
-    5. `hero_siege` — **Hero Siege** (`em_breve`, 1 Currency)
-    6. `marvel_rivals` — **Marvel Rivals** (`em_breve`, 6 Recargas `topup` de Lattices via UID)
-    7. `last_epoch` — **Last Epoch** (`em_breve`, 2 Currency Standard/HC)
-    8. `torchlight_infinite` — **Torchlight Infinite** (`em_breve`, 2 Currency Flame Elementium S14)
-    9. `runescape` — **RuneScape** (`em_breve`, 2 Currency: OSRS e RS3)
-    10. `aion2` — **Aion 2** (`em_breve`, 5 Currency Kinah por região: LA, NA East, NA West, EU, Asia)
-    11. `wow` — **World of Warcraft** (`em_breve`, 7 Currency + 19 Kits de Profissões para Midnight, Classic Anniversary/HC e MoP Classic)
-    12. `albion` — **Albion Online** (`em_breve`, 3 Currency Silver + 3 Adept's Tome of Insight para West/EU/East)
-  - Produtos existentes de PoE 1 e PoE 2 mantiveram seus preços originais; todos os novos produtos importados da CNL Gaming entraram como `"Sob Consulta"` (`pricePerUnit: 0`) para precificação posterior no `admin.html`. `loja.html` filtra por `gameId`, `categoryId` e `leagueIds` (quando definido).
+    5. `hero_siege` — **Hero Siege** (`ativo`, 1 Currency)
+    6. `marvel_rivals` — **Marvel Rivals** (`ativo`, 6 Recargas `topup` de Lattices via UID)
+    7. `last_epoch` — **Last Epoch** (`ativo`, 2 Currency Standard/HC)
+    8. `torchlight_infinite` — **Torchlight Infinite** (`ativo`, 2 Currency Flame Elementium S14)
+    9. `runescape` — **RuneScape** (`ativo`, 2 Currency: OSRS e RS3)
+    10. `aion2` — **Aion 2** (`ativo`, 5 Currency Kinah por região: LA, NA East, NA West, EU, Asia)
+    11. `wow` — **World of Warcraft** (`ativo`, 7 Currency + 19 Kits de Profissões para Midnight, Classic Anniversary/HC e MoP Classic)
+    12. `albion` — **Albion Online** (`ativo`, 3 Currency Silver + 3 Adept's Tome of Insight para West/EU/East)
+  - Produtos existentes de PoE 1 e PoE 2 mantiveram seus preços originais; todos os novos produtos importados da CNL Gaming entraram com `pricePerUnit: 0` (`"Sob Consulta"`) e `stockQty: 999` para precificação posterior no `admin.html`. `loja.html` filtra por `gameId`, `categoryId` e `leagueIds` (quando definido).
 
 - **`store-sync.js`** — **Sincronização em Tempo Real (`window.PhoenixSync`)**:
   - Faz merge entre `catalog-config.js`, `localStorage`, `BroadcastChannel` (`phoenix_store_sync_v1`) e **Supabase** (`https://vzwuhkjspssqbstblloa.supabase.co` — tabelas `games`, `products`, `orders` e `store_config` com chaves `settings`, `promo_popup`, `coupons`, `games_overrides`).
