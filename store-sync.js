@@ -28,7 +28,46 @@
     STAFF_USERS: "phoenix_admin_staff_users_v1",
     PROMO_POPUP: "phoenix_admin_promo_popup_v1",
     COUPONS: "phoenix_admin_coupons_v1",
+    CATALOG_MIGRATION_CNL: "phoenix_catalog_migration_cnl_v1",
   };
+
+  const LEGACY_REMOVED_IDS = [
+    "poe2-gold-pack",
+    "poe2-vaal-gemcutter-bundle",
+    "poe2-service-leveling-campanha",
+    "poe2-service-ascendancy-carry",
+    "poe2-service-power-leveling",
+    "poe1-service-5way-leveling",
+    "poe1-service-act-rush",
+    "poe2-item-ingenuity-belt",
+    "poe-item-custom-build",
+    "poe1-exalted-orb-10",
+  ];
+  const LEGACY_REMOVED_SET = new Set(LEGACY_REMOVED_IDS);
+
+  function runLegacyCatalogMigration() {
+    try {
+      if (localStorage.getItem(KEYS.CATALOG_MIGRATION_CNL)) return;
+      const raw = localStorage.getItem(KEYS.PRODUCTS);
+      if (raw) {
+        const savedMap = JSON.parse(raw);
+        if (savedMap && typeof savedMap === "object") {
+          let changed = false;
+          LEGACY_REMOVED_IDS.forEach((id) => {
+            if (Object.prototype.hasOwnProperty.call(savedMap, id)) {
+              delete savedMap[id];
+              changed = true;
+            }
+          });
+          if (changed) {
+            localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(savedMap));
+          }
+        }
+      }
+      localStorage.setItem(KEYS.CATALOG_MIGRATION_CNL, "1");
+    } catch (_) {}
+  }
+  runLegacyCatalogMigration();
 
   const ADMIN_EMAILS = ["dennerinfo@gmail.com", "rafa.ubberalles1@gmail.com"];
 
@@ -466,6 +505,9 @@
       if (deleted.has(p.id)) return;
       seen.add(p.id);
       const merged = savedMap[p.id] ? { ...clone(p), ...clone(savedMap[p.id]) } : clone(p);
+      if (savedMap[p.id] && savedMap[p.id].leagueIds === undefined && Array.isArray(p.leagueIds)) {
+        merged.leagueIds = clone(p.leagueIds);
+      }
       if (merged.stockQty === undefined || merged.stockQty === null) merged.stockQty = 999;
       if (merged.active !== false) result.push(merged);
     });
@@ -550,8 +592,10 @@
         .then(({ data, error }) => {
           if (!error && Array.isArray(data) && data.length > 0) {
             const savedMap = safeJson(localStorage.getItem(KEYS.PRODUCTS), {});
+            const baseProductIds = new Set(((baseSnapshot && baseSnapshot.products) || []).map((p) => p.id));
             let changed = false;
             data.forEach((row) => {
+              if (LEGACY_REMOVED_SET.has(row.id) && !baseProductIds.has(row.id)) return;
               if (!savedMap[row.id]) {
                 savedMap[row.id] = {
                   id: row.id,
@@ -793,7 +837,7 @@
     const cleanProd = {
       id: cleanId,
       gameId,
-      categoryId: ["currency", "services", "items"].includes(prodObj.categoryId) ? prodObj.categoryId : "currency",
+      categoryId: ["currency", "services", "items", "topup"].includes(prodObj.categoryId) ? prodObj.categoryId : "currency",
       name: sanitizeText(prodObj.name, 100) || "Produto sem nome",
       subtitle: sanitizeText(prodObj.subtitle, 240),
       badge: prodObj.badge ? sanitizeText(prodObj.badge, 40) : null,
@@ -811,6 +855,9 @@
       rarityColor: ["amber", "orange", "purple", "red", "cyan"].includes(prodObj.rarityColor)
         ? prodObj.rarityColor
         : "orange",
+      ...(Array.isArray(prodObj.leagueIds) && prodObj.leagueIds.length > 0
+        ? { leagueIds: prodObj.leagueIds.map((id) => sanitizeText(id, 50)).filter(Boolean) }
+        : {}),
       highlights,
       active: true,
     };

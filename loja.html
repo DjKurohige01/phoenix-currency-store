@@ -767,12 +767,24 @@
 
       function renderCategoryTabs() {
         const container = document.getElementById("category-tabs-container");
-        const tabs = [
+        const allTabs = [
           { id: "currency", label: "Currency" },
-          { id: "services", label: "Services" },
           { id: "items", label: "Itens" },
-          { id: "all", label: "Tudo" },
+          { id: "topup", label: "Recargas" },
+          { id: "services", label: "Services" },
         ];
+        const gameProducts = (STORE.products || []).filter((p) => {
+          const matchGame = p.gameId === state.activeGameId;
+          const matchLeague =
+            !Array.isArray(p.leagueIds) || p.leagueIds.length === 0 || p.leagueIds.includes(state.activeLeagueId);
+          return matchGame && matchLeague;
+        });
+        const availableCats = new Set(gameProducts.map((p) => p.categoryId));
+        const visibleTabs = availableCats.size > 0 ? allTabs.filter((t) => availableCats.has(t.id)) : allTabs;
+        const tabs = [...visibleTabs, { id: "all", label: "Tudo" }];
+        if (!tabs.some((t) => t.id === state.activeCategoryId)) {
+          state.activeCategoryId = tabs[0].id;
+        }
         container.innerHTML = tabs
           .map((t) => {
             const isAct = t.id === state.activeCategoryId;
@@ -839,12 +851,14 @@
         const filtered = (STORE.products || []).filter((p) => {
           const matchGame = p.gameId === state.activeGameId;
           const matchCat = state.activeCategoryId === "all" || p.categoryId === state.activeCategoryId;
+          const matchLeague =
+            !Array.isArray(p.leagueIds) || p.leagueIds.length === 0 || p.leagueIds.includes(state.activeLeagueId);
           const matchSearch =
             !q ||
             p.name.toLowerCase().includes(q) ||
             (p.subtitle || "").toLowerCase().includes(q) ||
             (p.unitLabel || "").toLowerCase().includes(q);
-          return matchGame && matchCat && matchSearch;
+          return matchGame && matchCat && matchLeague && matchSearch;
         });
 
         if (filtered.length === 0) {
@@ -1443,6 +1457,8 @@
 
       document.getElementById("league-select").addEventListener("change", (e) => {
         state.activeLeagueId = e.target.value;
+        renderCategoryTabs();
+        renderProductsGrid();
       });
       document.getElementById("product-search").addEventListener("input", (e) => {
         state.searchQuery = e.target.value;

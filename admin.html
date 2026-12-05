@@ -840,8 +840,9 @@
             <select id="pf-cat" class="rounded-lg border border-border bg-background px-3 py-2 font-bold text-white">
               <option value="all" ${admState.prodCatFilter === "all" ? "selected" : ""}>Todas as Categorias</option>
               <option value="currency" ${admState.prodCatFilter === "currency" ? "selected" : ""}>Currency (Moedas)</option>
-              <option value="services" ${admState.prodCatFilter === "services" ? "selected" : ""}>Services & Boost</option>
               <option value="items" ${admState.prodCatFilter === "items" ? "selected" : ""}>Itens & Builds</option>
+              <option value="topup" ${admState.prodCatFilter === "topup" ? "selected" : ""}>Recargas (Top-up)</option>
+              <option value="services" ${admState.prodCatFilter === "services" ? "selected" : ""}>Services & Boost</option>
             </select>
             <input
               id="pf-search"
@@ -994,8 +995,9 @@
                 <label class="block font-bold text-muted-foreground">Categoria *</label>
                 <select id="ep-cat" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
                   <option value="currency" ${p.categoryId === "currency" ? "selected" : ""}>Currency (Moedas)</option>
-                  <option value="services" ${p.categoryId === "services" ? "selected" : ""}>Services (Leveling / Boost)</option>
                   <option value="items" ${p.categoryId === "items" ? "selected" : ""}>Itens & Builds</option>
+                  <option value="topup" ${p.categoryId === "topup" ? "selected" : ""}>Recargas (Top-up)</option>
+                  <option value="services" ${p.categoryId === "services" ? "selected" : ""}>Services (Leveling / Boost)</option>
                 </select>
               </div>
             </div>
@@ -1043,6 +1045,7 @@
               <div>
                 <label class="block font-bold text-muted-foreground">Ícone Oficial</label>
                 <select id="ep-icon" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-white">
+                  <option value="" ${!p.iconFile ? "selected" : ""}>Padrão do Jogo (Favicon)</option>
                   ${PS.AVAILABLE_ICONS.map((ic) => `<option value="${ic.file}" ${p.iconFile === ic.file ? "selected" : ""}>${ic.label}</option>`).join("")}
                 </select>
               </div>

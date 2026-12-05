@@ -49,20 +49,21 @@ Pasta raiz do projeto: `C:\Users\denne\Music\Phoenix Store\phoenix-currency-stor
     5. `👥 Equipe & Usuários` *(Admin)* — cadastrar vendedores/admins, trocar perfil e redefinir senha.
     6. `⚙️ Configurações & Supabase` *(Admin)* — WhatsApp, Discord, tempo médio de entrega e reset de catálogo.
 
-- **`catalog-config.js`** — ** Catálogo Base (`window.PHOENIX_STORE_DATA`)**:
-  - Contém os **12 jogos** configurados (todos com `bannerActive: true` e cards `600×900` em `./assets/`):
-    1. `poe2` — **Path of Exile 2** (`ativo`, `./assets/card-poe2.jpg` — Gemling Legionnaire)
-    2. `poe1` — **Path of Exile 1** (`ativo`, `./assets/card-poe1.jpg` — Gladiator corpo inteiro)
-    3. `diablo4` — **Diablo IV** (`em_breve`, `./assets/card-diablo4.jpg` — Lilith)
-    4. `diablo2r` — **Diablo II: Resurrected** (`em_breve`, `./assets/card-diablo2r.jpg` — Warlock/mago com livro roxo)
-    5. `hero_siege` — **Hero Siege** (`em_breve`, `./assets/card-herosiege.jpg` — Guerreiro angelical pixel-art)
-    6. `marvel_rivals` — **Marvel Rivals** (`em_breve`, `./assets/card-marvelrivals.jpg` — Homem de Ferro centralizado)
-    7. `last_epoch` — **Last Epoch** (`em_breve`, `./assets/card-lastepoch.jpg` — Primalist + Rogue)
-    8. `torchlight_infinite` — **Torchlight Infinite** (`em_breve`, `./assets/card-torchlight.jpg` — Iris)
-    9. `runescape` — **RuneScape** (`em_breve`, `./assets/card-runescape.jpg` — Zamorak | Ligas: `Old RuneScape` e `RuneScape 3`)
-    10. `aion2` — **Aion 2** (`em_breve`, `./assets/card-aion2.jpg` — Assassino de capa vermelha | Ligas: `Servidor Principal — Elyos` e `Servidor Principal — Asmodian`)
-    11. `wow` — **World of Warcraft** (`em_breve`, `./assets/card-wow.jpg` — Orc Thrall | Ligas: `WoW: Midnight (WoW Retail)` e `WoW: Forever`)
-    12. `albion` — **Albion Online** (`em_breve`, `./assets/card-albion.jpg` — Dragão vermelho | Ligas: `Américas (West)`, `Europa (EU)`, `Ásia (East)`)
+- **`catalog-config.js`** — **Catálogo Base (`window.PHOENIX_STORE_DATA`) alinhado à CNL Gaming**:
+  - Contém **4 categorias** (`currency`, `items`, `topup`, `services`) e **12 jogos** (todos com `bannerActive: true` e cards `600×900` em `./assets/`):
+    1. `poe2` — **Path of Exile 2** (`ativo`, 8 Currency + 13 Itens, ligas Forbidden Rites, Runes of Aldur, Early Access)
+    2. `poe1` — **Path of Exile 1** (`ativo`, 18 Currency + 35 Itens, ligas Covens of Umbra, Standard, Allflame, PS/XBOX)
+    3. `diablo4` — **Diablo IV** (`em_breve`, 1 Currency + 9 Itens S16)
+    4. `diablo2r` — **Diablo II: Resurrected** (`em_breve`, 0 produtos — não comercializado na CNL Gaming)
+    5. `hero_siege` — **Hero Siege** (`em_breve`, 1 Currency)
+    6. `marvel_rivals` — **Marvel Rivals** (`em_breve`, 6 Recargas `topup` de Lattices via UID)
+    7. `last_epoch` — **Last Epoch** (`em_breve`, 2 Currency Standard/HC)
+    8. `torchlight_infinite` — **Torchlight Infinite** (`em_breve`, 2 Currency Flame Elementium S14)
+    9. `runescape` — **RuneScape** (`em_breve`, 2 Currency: OSRS e RS3)
+    10. `aion2` — **Aion 2** (`em_breve`, 5 Currency Kinah por região: LA, NA East, NA West, EU, Asia)
+    11. `wow` — **World of Warcraft** (`em_breve`, 7 Currency + 19 Kits de Profissões para Midnight, Classic Anniversary/HC e MoP Classic)
+    12. `albion` — **Albion Online** (`em_breve`, 3 Currency Silver + 3 Adept's Tome of Insight para West/EU/East)
+  - Produtos existentes de PoE 1 e PoE 2 mantiveram seus preços originais; todos os novos produtos importados da CNL Gaming entraram como `"Sob Consulta"` (`pricePerUnit: 0`) para precificação posterior no `admin.html`. `loja.html` filtra por `gameId`, `categoryId` e `leagueIds` (quando definido).
 
 - **`store-sync.js`** — **Sincronização em Tempo Real (`window.PhoenixSync`)**:
   - Faz merge entre `catalog-config.js`, `localStorage`, `BroadcastChannel` (`phoenix_store_sync_v1`) e **Supabase** (`https://vzwuhkjspssqbstblloa.supabase.co` — tabelas `games`, `products`, `orders` e `store_config` com chaves `settings`, `promo_popup`, `coupons`, `games_overrides`).
@@ -96,6 +97,7 @@ Pasta raiz do projeto: `C:\Users\denne\Music\Phoenix Store\phoenix-currency-stor
    - Personagem bem centralizado na faixa horizontal central (`x ≈ 95..505`), pois os cards finos do carrossel (`188×410`) usam `object-cover`.
    - Sem logos/textos recortados no topo e com fade suave nos últimos ~200px inferiores para `#07070a` (onde aparece o título branco e a linha laranja do card).
 3. **Orquestração `free-llm-router` (no Antigravity):** Usar o MCP `free-llm-router` (`ask_free_llm`, `summarize_files`, `batch_process_llm`, `second_opinion`) para geração de código/documentação e manter respostas diretas e curtas.
+4. **Auto-Deploy & Links Sem Delay:** Sempre que finalizar qualquer alteração na loja, rodar automaticamente `python "C:\Users\denne\.gemini\antigravity\scratch\phoenix-deploy\deploy_currency_store.py"` e enviar ao usuário tanto os links oficiais do GitHub Pages (`https://djkurohige01.github.io/phoenix-currency-store/...`) quanto os links imediatos sem delay via GitHack com o SHA do commit (`https://raw.githack.com/DjKurohige01/phoenix-currency-store/<commit_sha>/...`) para `index.html`, `loja.html` e `admin.html`. (Continuar **NUNCA** subindo para o Google Drive).
 
 ---
 
